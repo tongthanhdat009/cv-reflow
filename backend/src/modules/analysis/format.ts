@@ -291,6 +291,32 @@ function paragraphKey(value: string) {
   return value.normalize("NFC").replace(/\s+/g, " ").replace(/\.$/, "");
 }
 
+function fieldKey(value: string) {
+  return value
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[–—]/g, "-")
+    .replace(/[\s,|·]+/g, " ")
+    .trim();
+}
+
+function matchesEducation(line: string, study: z.infer<typeof extracted>["education"][number]) {
+  const school = fieldKey(study.school);
+  const degree = fieldKey(study.degree);
+  const fields = [school, degree, fieldKey(study.period), fieldKey(study.description)].filter(Boolean);
+  let remaining = `${line} `;
+  let hasSchoolOrDegree = false;
+  while (remaining) {
+    const index = fields.findIndex((field) => remaining.startsWith(`${field} `));
+    const field = fields[index];
+    if (!field) return false;
+    if (field === school || field === degree) hasSchoolOrDegree = true;
+    remaining = remaining.slice(field.length + 1);
+    fields.splice(index, 1);
+  }
+  return hasSchoolOrDegree;
+}
+
 function recoverSummary(
   data: z.infer<typeof extracted>,
   lines: { page: number; text: string }[],
@@ -369,10 +395,12 @@ export function parseAnalysis(output: string, pages: string[][]) {
   };
   const { contact } = data;
   const unresolved = new Set(data.unplaced);
+  const emptyCitations = new Set<number>();
   function accountFor(ids: number[], populated: boolean) {
     for (const id of ids) {
       source(id);
       if (populated) unresolved.delete(id);
+      else emptyCitations.add(id);
     }
   }
   function descriptionOf(item: { description: string; descriptionLines: number[]; link?: string }) {
@@ -473,6 +501,10 @@ export function parseAnalysis(output: string, pages: string[][]) {
       )
       .filter(hasData),
   };
+  const layout = buildLayout(data.sections, cv);
+  const headings = new Set(
+    layout.filter((section) => !section.hidden).map(({ title }) => headingKey(title)),
+  );
   const projectHeadings = new Set(
     data.projects
       .filter(({ name }) => name)
@@ -480,13 +512,27 @@ export function parseAnalysis(output: string, pages: string[][]) {
         [name, subtitle && `/ ${subtitle}`, period].filter(Boolean).join(" "),
       ),
   );
-  const pending = Array.from(unresolved, source)
-    .filter(({ text }) => !projectHeadings.has(text))
-    .map((line) => ({ id: randomUUID(), ...line }));
+  const occurrences = new Map<string, number>();
+  for (const { text } of lines) {
+    const key = fieldKey(text);
+    occurrences.set(key, (occurrences.get(key) ?? 0) + 1);
+  }
+  const name = fieldKey(contact.name);
+  const pending = [];
+  for (const id of unresolved) {
+    const line = source(id);
+    if (projectHeadings.has(line.text)) continue;
+    const key = fieldKey(line.text);
+    if (key && occurrences.get(key) === 1 && !emptyCitations.has(id)) {
+      if (headings.has(headingKey(line.text))) continue;
+      if (key === name || data.education.some((study) => matchesEducation(key, study))) continue;
+    }
+    pending.push({ id: randomUUID(), ...line });
+  }
   for (const [index, page] of pages.entries()) {
     if (!page.length) pending.push({ id: randomUUID(), page: index + 1, text: "" });
   }
-  return { cv: { ...cv, layout: buildLayout(data.sections, cv) }, pending, pages: pages.length };
+  return { cv: { ...cv, layout }, pending, pages: pages.length };
 }
 
 export type Analysis = ReturnType<typeof parseAnalysis>;
