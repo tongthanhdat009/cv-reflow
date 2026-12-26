@@ -1,0 +1,828 @@
+import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import type { EditorState } from "prosemirror-state";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  BookOpen,
+  ChevronDown,
+  CircleAlert,
+  FileText,
+  ListFilter,
+  PencilLine,
+  SlidersHorizontal,
+  Maximize2,
+  ListTree,
+  Plus,
+  Trash2,
+  Undo2,
+  X,
+} from "lucide-react";
+import {
+  type Field,
+  type Row,
+  type SectionId,
+  type LayoutItem,
+  type Target,
+  entry,
+  fields,
+  firstTarget,
+  fixLabel,
+  issues,
+  itemNames,
+  kindOf,
+  layoutOf,
+  applyLayout,
+  rowsOf,
+  skillGroups,
+  visibleValue,
+  withRows,
+  rowLabel,
+} from "../cv/model";
+import { ManageSections } from "./ManageSections";
+import { loadFonts } from "../cv/fonts";
+import { FontSelect } from "./FormattingToolbar";
+import { WriteDocument, type PaperControls } from "./WriteDocument";
+import { EditDocument } from "../pdf/EditDocument";
+import { PageSettings } from "./PageSettings";
+import { Viewer } from "../pdf/Viewer";
+import { usePreview } from "../pdf/usePreview";
+import { backButton, bottomBar, panel, studioScroll, subheading } from "../layout";
+import { Button, FileLabel, fieldId, focusOn, icons } from "../ui";
+import { Input } from "./Fields";
+import { Excerpt } from "./Review";
+import { Sources, type Workspace } from "./Sources";
+import { TemplatePicker } from "./TemplatePicker";
+
+const inputs = "flex flex-col gap-3.5 p-3.5";
+const moveButton = "min-h-9 min-w-8 text-[#4f695e] [&_svg]:size-4";
+const entryPanel =
+  "min-w-0 shrink-0 rounded-xl border border-[#d9e4dd] bg-white shadow-[0_2px_5px_#102f2707]";
+
+interface Removed {
+  row: Row;
+  index: number;
+}
+type Props = Workspace & {
+  compact: boolean;
+  previous?: EditorState;
+  remember: (state: EditorState) => void;
+  back: () => void;
+  next: () => void;
+  target?: Target;
+  sourceId?: string;
+  finish: () => void;
+};
+
+export function Edit(props: Props) {
+  const { draft, update, edit, back, next, target } = props;
+  const { cv, position } = draft;
+  const { section } = position;
+  const kind = kindOf(section);
+  const layout = layoutOf(cv).filter((item) => !item.hidden);
+  const sectionTitle = layout.find((item) => item.id === section)?.title;
+  const rows = rowsOf(cv, section);
+  const item = itemNames[kind];
+  const Icon = icons[kind];
+  const [managing, setManaging] = useState(false);
+  const problems = issues(cv);
+  const errors = problems.filter((e) => e.kind !== "check");
+  const paper = useRef<PaperControls>(null);
+  const [start, setStart] = useState<Target>();
+  const [view, setView] = useState<"Write" | "Fields" | "Page" | "Layout">(target ? "Fields" : "Write");
+  const writing = view === "Write";
+  const preview = usePreview(draft, "Edit", false, undefined, writing);
+  const [opened, setOpened] = useState(() => position.id || rows[0]?.id);
+  const [removed, setRemoved] = useState<Partial<Record<SectionId, Removed>>>({});
+  const [linkedField, setLinkedField] = useState<Target>();
+  const [speech, setSpeech] = useState("");
+  const [showErrors, setShowErrors] = useState(false);
+  const selected = rows.find((row) => row.id === opened);
+  const [readingSource, setReadingSource] = useState(false);
+  const [sourcesOpen, setSourcesOpen] = useState(Boolean(props.sourceId));
+  const linkedSource = props.sourceId && props.sourceId === props.sources.source?.id;
+  const showSource = (linkedSource || readingSource) && props.sources.source;
+  const originalSource = showSource || selected?.source;
+  const undo = removed[section];
+  useLayoutEffect(loadFonts, []);
+
+  const focusTarget = useEffectEvent((requested?: Target) => {
+    const target =
+      requested ?? errors.find((issue) => issue.id === position.id && issue.field === position.field);
+    if (!target) return;
+    if (errors.some((issue) => issue.kind === "empty")) setShowErrors(true);
+    const row = rows.find((r) => r.id === target.id);
+    setOpened(row?.id ?? rows[0]?.id);
+    setView("Fields");
+    if (linkedSource) setSourcesOpen(true);
+    if (!row) {
+      focusOn(rows[0] ? fieldId(rows[0].id, fields[kind][0]) : "add");
+      return;
+    }
+    const field = row.current && target.field === "End date" ? "current" : target.field;
+    focusOn(fieldId(row.id, field));
+  });
+  useLayoutEffect(() => {
+    focusTarget(target);
+  }, [target]);
+  useLayoutEffect(() => {
+    const viewport = window.visualViewport;
+    let frame: number;
+    function adjust() {
+      const input = document.activeElement;
+      cancelAnimationFrame(frame);
+      if (input instanceof HTMLElement && input.isContentEditable) {
+        frame = requestAnimationFrame(() => paper.current?.revealCaret());
+      } else if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) {
+        const group = input.closest("[data-dates]") ?? input.closest("[data-field]");
+        frame = requestAnimationFrame(() =>
+          group?.scrollIntoView({ block: props.compact ? "center" : "nearest" }),
+        );
+      }
+    }
+    adjust();
+    viewport?.addEventListener("resize", adjust);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport?.removeEventListener("resize", adjust);
+    };
+  }, [props.compact]);
+
+  function setRows(list: Row[], active?: Target) {
+    update({ cv: withRows(cv, section, list), position: active ?? position });
+  }
+  function add() {
+    const row = entry();
+    const field = fields[kind][0];
+    const group =
+      section === "Skills"
+        ? skillGroups(rows).find((item) => item.rows.some((skill) => skill.id === position.id))
+        : undefined;
+    const last = group?.rows.at(-1);
+    if (group && last) row.values.Group = group.name;
+    const insertAt = last ? rows.indexOf(last) + 1 : rows.length;
+    setRows(rows.toSpliced(insertAt, 0, row), { section, id: row.id, field });
+    setOpened(row.id);
+    focusOn(fieldId(row.id, field));
+  }
+  function select(target: Target) {
+    setView("Fields");
+    setLinkedField(undefined);
+    setReadingSource(false);
+    edit(target, props.sourceId);
+  }
+  function write(target?: Target) {
+    setStart(target);
+    setView("Write");
+    if (writing && target) paper.current?.jump(target, true);
+  }
+  function choose(key: SectionId) {
+    setSpeech(`${layout.find((item) => item.id === key)?.title} section`);
+    const target = firstTarget(cv, key);
+    if (writing && target.id && key !== "Skills") {
+      paper.current?.jump(target, false);
+    } else select(target);
+  }
+  function remove(index: number, row: Row) {
+    setRemoved({ ...removed, [section]: { row, index } });
+    const rest = rows.filter((r) => r !== row);
+    const neighbor = rest[index] ?? rest.at(-1);
+    setOpened(neighbor?.id);
+    setRows(rest, { section, id: neighbor?.id ?? "", field: fields[kind][0] });
+    focusOn("undo");
+  }
+  function closeRemoval(restore: boolean) {
+    if (!undo) return;
+    setRemoved({ ...removed, [section]: undefined });
+    const next = restore ? undo.row : (rows[undo.index] ?? rows.at(-1));
+    if (restore) {
+      const list = rows.toSpliced(undo.index, 0, undo.row);
+      setRows(list, { section, id: undo.row.id, field: fields[kind][0] });
+      setOpened(undo.row.id);
+    }
+    focusOn(next ? (section === "Skills" ? fieldId(next.id, "Skill") : `card-${next.id}`) : "add");
+  }
+  function move(row: Row, index: number, delta: number, label: string) {
+    const positions = new Map<HTMLElement, number>();
+    if (window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      for (const role of [row, rows[index + delta]]) {
+        const card = document.getElementById(`card-${role?.id}`)?.closest("section");
+        if (card) positions.set(card, card.offsetTop);
+      }
+    }
+    const adjacent = rows[index + delta];
+    const moved =
+      section === "Skills" && adjacent
+        ? { ...row, values: { ...row.values, Group: adjacent.values.Group ?? "" } }
+        : row;
+    const list = rows.toSpliced(index, 1).toSpliced(index + delta, 0, moved);
+    setRows(list, { section, id: row.id, field: fields[kind][0] });
+    focusOn(section === "Skills" ? fieldId(row.id, "Skill") : `card-${row.id}`);
+    setSpeech(`Moved ${label} to position ${index + delta + 1} of ${list.length}`);
+    if (positions.size) {
+      requestAnimationFrame(() => {
+        for (const [card, top] of positions) {
+          card.animate(
+            [{ transform: `translateY(${top - card.offsetTop}px)` }, { transform: "translateY(0)" }],
+            { duration: 220, easing: "ease-out" },
+          );
+        }
+      });
+    }
+  }
+  function advance() {
+    if (errors[0]) {
+      setShowErrors(true);
+      select(errors[0]);
+    } else next();
+  }
+  const actions = (
+    <>
+      <Button className={`${backButton} min-[960px]:hidden`} onClick={back}>
+        <ArrowLeft />
+        Review
+      </Button>
+      <Button
+        data-next-action
+        variant="primary"
+        className="text-[0.9375rem] max-[960px]:flex-1 max-[960px]:px-2.5 min-[960px]:min-h-11 min-[960px]:px-4"
+        onClick={advance}
+      >
+        {fixLabel(errors)}
+        <ArrowRight />
+      </Button>
+    </>
+  );
+  function applySections(items: LayoutItem[], open?: SectionId) {
+    const next = applyLayout(draft, items, open);
+    setManaging(false);
+    setLinkedField(undefined);
+    setView("Fields");
+    update(next);
+    setOpened(next.position.id);
+    preview.setOriginal(false);
+    if (next.position.section !== section) edit(next.position, props.sourceId);
+    else setSpeech("Updated sections");
+  }
+  const manageButton = (
+    <Button
+      aria-haspopup="dialog"
+      className="gap-2 text-sm font-[550] min-[1120px]:mt-3 min-[1120px]:justify-start min-[1120px]:rounded-none min-[1120px]:border-t min-[1120px]:border-[#dce6df] min-[1120px]:px-2.5 min-[1120px]:pt-3"
+      title="Manage sections"
+      onClick={() => setManaging(true)}
+    >
+      <ListTree size={17} />
+      <span className="max-[1120px]:sr-only">Manage sections</span>
+    </Button>
+  );
+  const nav = layout.map(({ id: key, title }) => {
+    const Icon = icons[kindOf(key)];
+    const issue = problems.find((e) => e.section === key);
+    return (
+      <Button
+        className="justify-start gap-2.5 rounded-[9px] px-3 py-2.5 text-sm font-[500] text-[#395448] aria-pressed:bg-[#e1f2e8] aria-pressed:font-semibold aria-pressed:text-[#084c39] [&_svg]:size-[17px]"
+        key={key}
+        aria-pressed={key === section && view !== "Layout"}
+        onClick={() => choose(key)}
+      >
+        <Icon />
+        <span className="min-w-0 text-left wrap-anywhere">{title}</span>
+        {!issue && itemNames[kindOf(key)] && (
+          <span className="ml-auto text-xs font-medium text-[#577368] tabular-nums">
+            {rowsOf(cv, key).length}
+          </span>
+        )}
+        {issue && (
+          <span className="ml-auto text-[#a04713]">
+            <CircleAlert size={15} />
+            <span className="sr-only">{issue.message}</span>
+          </span>
+        )}
+      </Button>
+    );
+  });
+  const undoBox = undo && (
+    <div
+      className="flex items-center gap-2 rounded-lg bg-[#e6f2ea] py-2 pr-2.5 pl-3.5 text-sm"
+      key={`undo-${section}`}
+    >
+      <span className="mr-auto first-letter:uppercase">{item} removed</span>
+      <Button id="undo" aria-label={`Undo removal of ${item}`} onClick={() => closeRemoval(true)}>
+        <Undo2 />
+        Undo
+      </Button>
+      <Button aria-label="Dismiss" onClick={() => closeRemoval(false)}>
+        <X />
+      </Button>
+    </div>
+  );
+  function card(row: Row, index: number) {
+    const name = rowLabel(rows, section, index);
+    const expanded = opened === row.id;
+    const count = errors.filter((e) => e.id === row.id).length;
+    function change(patch: Partial<Row>, field?: Field) {
+      const target = field ? { section, id: row.id, field } : undefined;
+      if (props.sourceId && target) setLinkedField(target);
+      setRows(
+        rows.map((r) => (r.id === row.id ? { ...row, ...patch } : r)),
+        target,
+      );
+    }
+    function input(field: Field) {
+      return (
+        <Input
+          key={field}
+          field={field}
+          row={row}
+          write={() => write({ section, id: row.id, field })}
+          issues={problems}
+          showErrors={showErrors}
+          change={(patch) => change(patch, field)}
+          select={() => {
+            setReadingSource(false);
+            if (position.id !== row.id || position.field !== field)
+              update({ position: { section, id: row.id, field } });
+          }}
+          onEnter={section === "Skills" ? add : undefined}
+        />
+      );
+    }
+    if (!item)
+      return (
+        <div className="flex flex-col gap-4" key={row.id}>
+          {fields[kind].map(input)}
+        </div>
+      );
+    if (section === "Skills")
+      return (
+        <div
+          className="flex items-center gap-1 @max-[22rem]/screen:flex-wrap @max-[22rem]/screen:justify-end @max-[22rem]/screen:[&>div]:basis-full"
+          key={row.id}
+        >
+          {input("Skill")}
+          {rows.length > 1 && (
+            <>
+              <Button
+                aria-label={`Move up · ${name}`}
+                disabled={index === 0}
+                onClick={() => move(row, index, -1, name)}
+              >
+                <ArrowUp />
+              </Button>
+              <Button
+                aria-label={`Move down · ${name}`}
+                disabled={index === rows.length - 1}
+                onClick={() => move(row, index, 1, name)}
+              >
+                <ArrowDown />
+              </Button>
+            </>
+          )}
+          <Button variant="danger" aria-label={`Remove ${name}`} onClick={() => remove(index, row)}>
+            <Trash2 />
+          </Button>
+        </div>
+      );
+    const role = section === "Experience";
+    const checkDate = problems.some((e) => e.kind === "check" && e.id === row.id);
+    const detail =
+      kind === "Custom"
+        ? [visibleValue(row, "Subtitle"), visibleValue(row, "Year or period")]
+            .filter(Boolean)
+            .join(" · ") ||
+          visibleValue(row, "Link") ||
+          visibleValue(row, "Description")
+        : row.values["Job title"]?.trim() || row.values.Degree || row.values.Link;
+    const subtitle = detail && !name.split(" · ").includes(detail) ? detail : "";
+    const removeLabel = role && row.values.Company?.trim() ? `Remove role at ${name}` : `Remove ${name}`;
+    return (
+      <section key={row.id} className={entryPanel}>
+        <div className="flex min-h-13 items-center gap-0.5 rounded-t-xl py-1 pr-1 pl-2.5">
+          <Button
+            className="min-w-0 flex-1 justify-start gap-2 text-left font-[620] text-[#183c32] text-[0.9375rem] [&_svg]:size-4"
+            id={`card-${row.id}`}
+            aria-expanded={expanded}
+            onClick={() => {
+              setReadingSource(false);
+              setOpened(expanded ? undefined : row.id);
+              if (!expanded) {
+                update({ position: { section, id: row.id, field: fields[kind][0] } });
+                requestAnimationFrame(() => {
+                  const button = document.getElementById(`card-${row.id}`);
+                  if (button && button.getBoundingClientRect().bottom > window.innerHeight - 240)
+                    button.scrollIntoView({ block: "start" });
+                });
+              }
+            }}
+          >
+            <ChevronDown
+              className={`motion-safe:transition-transform ${expanded ? "rotate-180" : ""}`}
+            />
+            <span className="min-w-0 wrap-anywhere">
+              {name}
+              {!expanded && (
+                <small
+                  className={`mt-0.5 text-[0.8125rem] font-normal empty:hidden ${kind === "Custom" ? "line-clamp-2" : "block"}`}
+                >
+                  {count ? (
+                    `${count} to fix`
+                  ) : checkDate ? (
+                    <span className="font-medium text-[#884609]">Check end date</span>
+                  ) : (
+                    subtitle
+                  )}
+                </small>
+              )}
+            </span>
+          </Button>
+          {rows.length > 1 && (
+            <div className="ml-auto flex items-center">
+              {index > 0 && (
+                <Button
+                  className={moveButton}
+                  title="Move up"
+                  aria-label={`Move up · ${name}`}
+                  onClick={() => move(row, index, -1, name)}
+                >
+                  <ArrowUp />
+                </Button>
+              )}
+              {index < rows.length - 1 && (
+                <Button
+                  className={moveButton}
+                  title="Move down"
+                  aria-label={`Move down · ${name}`}
+                  onClick={() => move(row, index, 1, name)}
+                >
+                  <ArrowDown />
+                </Button>
+              )}
+            </div>
+          )}
+          {expanded && (
+            <Button
+              variant="danger"
+              className="min-h-9 min-w-9 text-[#64786e] hover:text-[#af341d]"
+              title={removeLabel}
+              aria-label={removeLabel}
+              onClick={() => remove(index, row)}
+            >
+              <Trash2 size={17} />
+            </Button>
+          )}
+        </div>
+        {expanded && (
+          <div className={`${inputs} border-t border-[#e4ebe6]`}>
+            {role ? (
+              <>
+                <div className="grid gap-3.5">
+                  {input("Job title")}
+                  {input("Company")}
+                  {input("Location")}
+                </div>
+                <div className="@container -mb-1.5 min-[760px]:-mb-[7px]" data-dates>
+                  {row.source && (
+                    <div
+                      id={`excerpt-${row.id}`}
+                      className={`mb-3 flex items-center justify-between gap-1 rounded-[10px] border pl-3 text-sm ${checkDate ? "border-[#f3dda9] bg-[#fff8e8]" : "border-[#dbe6df] bg-[#f4f8f5] [&_mark]:bg-transparent!"}`}
+                    >
+                      <div>
+                        <small
+                          className={`flex items-center gap-1.5 pt-2 text-[0.8125rem] font-medium ${checkDate ? "text-[#884609]" : "text-[#52625d]"}`}
+                        >
+                          {checkDate ? <CircleAlert size={15} /> : <FileText size={15} />}
+                          Original · Page {row.source.page}
+                        </small>
+                        <span className="block pt-0.5 pb-2 font-medium">
+                          <Excerpt source={row.source} />
+                        </span>
+                      </div>
+                      <Button
+                        className="shrink-0 px-3 text-sm [&_svg]:size-4"
+                        onClick={() => preview.open("PDF", row.source?.page)}
+                      >
+                        <span className="max-[360px]:sr-only">View</span>
+                        <Maximize2 />
+                      </Button>
+                    </div>
+                  )}
+                  <div className="grid gap-3 @[17.25rem]:grid-cols-2 @[24rem]:gap-4">
+                    {input("Start date")}
+                    {input("End date")}
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2">
+                    <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm text-[#395448]">
+                      <input
+                        id={fieldId(row.id, "current")}
+                        type="checkbox"
+                        className="size-4.5 accent-[#095943]"
+                        checked={Boolean(row.current)}
+                        onChange={(e) => change({ current: e.target.checked }, "End date")}
+                      />
+                      I currently work here
+                    </label>
+                    {checkDate && (
+                      <Button
+                        className="text-sm underline underline-offset-4"
+                        onClick={() => {
+                          change({ acceptedBlank: true });
+                          setSpeech(`End date left blank for ${name}.`);
+                          focusOn(fieldId(row.id, "current"));
+                        }}
+                      >
+                        Leave blank
+                      </Button>
+                    )}
+                  </div>
+                </div>
+                {input("Link")}
+                {input("Description")}
+              </>
+            ) : (
+              fields[kind].map(input)
+            )}
+          </div>
+        )}
+      </section>
+    );
+  }
+  const cards =
+    section === "Skills"
+      ? skillGroups(rows).map((group) => {
+          const first = group.rows[0];
+          if (!first) return null;
+          const target = { section, id: first.id, field: "Group" } as const;
+          return (
+            <div key={first.id} className="flex min-w-0 flex-col gap-2.5">
+              <Input
+                row={first}
+                field="Group"
+                issues={problems}
+                showErrors={showErrors}
+                select={() => update({ position: target })}
+                change={({ values }) => {
+                  const next = rows.map((row) =>
+                    group.rows.includes(row)
+                      ? { ...row, values: { ...row.values, Group: values?.Group ?? "" } }
+                      : row,
+                  );
+                  setRows(next, target);
+                }}
+              />
+              {group.rows.map((row) => card(row, rows.indexOf(row)))}
+            </div>
+          );
+        })
+      : rows.map(card);
+  if (undoBox) cards.splice(undo.index, 0, undoBox);
+  const settings = view === "Layout";
+  const original = (
+    <Button
+      className="shrink-0 gap-1.5 px-2 text-sm whitespace-nowrap text-[#395448] min-[960px]:px-3"
+      title="Original"
+      onClick={() => preview.open("PDF", originalSource?.page ?? 1)}
+    >
+      <BookOpen size={16} />
+      <span className={writing ? "max-[560px]:sr-only min-[960px]:max-[1120px]:sr-only" : ""}>
+        Original
+      </span>
+    </Button>
+  );
+  const template = (
+    <TemplatePicker
+      value={draft.template}
+      onSelect={(template) => {
+        if (template !== draft.template) update({ template });
+        if (!writing) setView("Page");
+      }}
+    />
+  );
+  const layoutButton = (
+    <Button
+      className="gap-2 px-3 text-sm text-[#395448] aria-pressed:bg-[#dfefe6] aria-pressed:text-[#095943]"
+      aria-pressed={settings}
+      onClick={() => (settings ? write() : setView("Layout"))}
+    >
+      <SlidersHorizontal size={16} />
+      Layout
+    </Button>
+  );
+  return (
+    <>
+      <main className="grid h-full min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)] bg-white">
+        <h1 className="sr-only" id="heading" tabIndex={-1}>
+          Edit your CV
+        </h1>
+        <div
+          className={`flex min-w-0 flex-wrap items-center gap-1 border-b border-[#dce5df] px-3 py-1.5 max-[960px]:justify-between min-[960px]:flex-nowrap min-[960px]:px-5 min-[960px]:py-2.5 min-[1120px]:gap-2 ${props.compact && writing ? "max-[960px]:hidden" : ""}`}
+        >
+          <div className="mr-auto hidden min-w-0 min-[1160px]:block">
+            <FileLabel
+              className="gap-2 font-[550] text-[#203b33] max-[1280px]:[&_small]:hidden [&_small]:font-normal [&_small]:text-[#61756c] [&_svg]:size-[17px] [&_svg]:shrink-0"
+              draft={draft}
+            />
+          </div>
+          <div className="hidden shrink-0 items-center rounded-[10px] bg-[#edf3ef] p-1 min-[960px]:flex">
+            <Button
+              aria-pressed={writing}
+              className="min-h-9 gap-1.5 rounded-[7px] px-3 text-sm aria-pressed:bg-white aria-pressed:shadow-sm"
+              onClick={() => write()}
+            >
+              <PencilLine size={16} /> Write
+            </Button>
+            <Button
+              aria-pressed={view === "Fields" || view === "Page"}
+              className="min-h-9 gap-1.5 rounded-[7px] px-3 text-sm aria-pressed:bg-white aria-pressed:shadow-sm"
+              onClick={() => select(position)}
+            >
+              <ListFilter size={16} /> Fields
+            </Button>
+          </div>
+          {template}
+          {writing && (
+            <div className="min-w-0 max-w-[216px] flex-1 min-[960px]:shrink-0 min-[960px]:basis-[200px]">
+              <FontSelect document value={cv.font} change={(font) => paper.current?.font(font)} />
+            </div>
+          )}
+          <div className="hidden shrink-0 whitespace-nowrap min-[960px]:flex">{layoutButton}</div>
+          {writing && <div className="min-[1120px]:hidden">{manageButton}</div>}
+          {original}
+          <div className="ml-2 hidden shrink-0 border-l border-[#dce5df] pl-3 whitespace-nowrap min-[960px]:flex min-[1120px]:pl-5">{actions}</div>
+          <div className="grid w-full grid-cols-4 gap-1 rounded-[10px] bg-[#edf3ef] p-1 min-[960px]:hidden">
+            {(["Write", "Fields", "Page", "Layout"] as const).map((name) => {
+              const TabIcon = {
+                Write: PencilLine,
+                Fields: ListFilter,
+                Page: FileText,
+                Layout: SlidersHorizontal,
+              }[name];
+              return (
+                <Button
+                  key={name}
+                  className="min-h-9 gap-1.5 rounded-[7px] text-sm text-[#4e635a] aria-pressed:bg-white aria-pressed:font-semibold aria-pressed:text-[#095943] aria-pressed:shadow-sm"
+                  aria-pressed={view === name}
+                  onClick={() => {
+                    if (name === "Write") write();
+                    else if (name === "Fields") select(position);
+                    else setView(name);
+                  }}
+                >
+                  <TabIcon size={15} className="max-[370px]:hidden" />
+                  {name}
+                </Button>
+              );
+            })}
+          </div>
+        </div>
+        <div
+          className={`row-start-2 grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] ${writing ? "min-[1120px]:grid-cols-[216px_minmax(0,1fr)] min-[1440px]:grid-cols-[236px_minmax(0,1fr)]" : "min-[960px]:grid-cols-[minmax(0,1fr)_380px] min-[1120px]:grid-cols-[198px_minmax(0,1fr)_360px] min-[1240px]:grid-cols-[216px_minmax(0,1fr)_390px] min-[1440px]:grid-cols-[236px_minmax(0,1fr)_428px]"}`}
+        >
+          <nav
+            className={`${studioScroll} hidden auto-rows-max content-start gap-1 border-r border-[#dce5df] px-2.5 py-5 min-[1120px]:grid`}
+            aria-label="CV sections"
+          >
+            <h2 className="mb-2 px-3 text-[11px] font-semibold tracking-[0.12em] text-[#60746b] uppercase">
+              Sections
+            </h2>
+            {nav}
+            {manageButton}
+          </nav>
+          {writing ? (
+            <WriteDocument
+              ref={paper}
+              previous={props.previous}
+              remember={props.remember}
+              key={draft.id}
+              draft={draft}
+              select={select}
+              start={start}
+              update={(patch) => {
+                if (props.sourceId && patch.cv && patch.position) setLinkedField(patch.position);
+                update(patch);
+              }}
+            />
+          ) : (
+            <>
+              <div className={`min-h-0 min-w-0 ${view === "Page" ? "" : "max-[960px]:hidden"}`}>
+                <button
+                  type="button"
+                  className="sr-only z-20 rounded-lg bg-white p-3 text-sm font-semibold text-[#095943] focus:not-sr-only focus:absolute max-[960px]:hidden"
+                  onClick={() => focusOn("section-editor")}
+                >
+                  Skip to fields
+                </button>
+                <EditDocument draft={draft} preview={preview} select={select} />
+              </div>
+              <section
+                id="section-editor"
+                tabIndex={-1}
+                aria-label={settings ? "Page settings" : "Section editor"}
+                className={`flex min-h-0 min-w-0 flex-col border-[#dce5df] min-[960px]:border-l ${view === "Page" ? "max-[960px]:hidden" : ""}`}
+              >
+                {settings && (
+                  <PageSettings cv={cv} change={(cv) => update({ cv })} back={() => write()} />
+                )}
+                <div className={settings ? "hidden" : "flex min-h-0 flex-1 flex-col"}>
+                  <div className="mx-auto flex w-full max-w-2xl shrink-0 items-center gap-2 border-b border-[#e4ebe6] px-4 py-2 min-[1120px]:px-5 min-[1120px]:py-3">
+                    <h2 className="mr-auto hidden min-w-0 text-lg leading-tight font-[650] tracking-tight wrap-anywhere text-[#142f26] min-[1120px]:block">
+                      {sectionTitle}
+                    </h2>
+                    <label className="relative mr-auto flex min-w-0 flex-1 items-center min-[1120px]:hidden">
+                      <Icon className="pointer-events-none absolute left-0 text-[#095943]" size={17} />
+                      <select
+                        className="min-h-11 w-full min-w-0 cursor-pointer appearance-none truncate pr-6 pl-6 text-base font-semibold tracking-tight text-[#142f26]"
+                        aria-label="CV section"
+                        value={section}
+                        onChange={(event) => choose(event.currentTarget.value as SectionId)}
+                      >
+                        {layout.map(({ id, title }) => (
+                          <option value={id} key={id}>
+                            {title}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown size={16} className="pointer-events-none absolute right-0" />
+                    </label>
+                    {item && rows.length > 0 && (
+                      <Button
+                        className="min-h-9 shrink-0 gap-1.5 rounded-lg bg-[#e5f4eb] px-2.5 text-sm font-semibold hover:bg-[#cee9da] max-[360px]:px-2"
+                        id="add"
+                        onClick={add}
+                      >
+                        <Plus size={16} />
+                        <span>
+                          Add <span className="max-[380px]:sr-only">{item}</span>
+                        </span>
+                      </Button>
+                    )}
+                    <div className="min-[1120px]:hidden">{manageButton}</div>
+                  </div>
+                  <div
+                    key={section}
+                    className={`${studioScroll} mx-auto flex w-full max-w-2xl flex-col gap-3 scroll-py-4 px-4 pt-4 pb-8 min-[1240px]:px-5`}
+                  >
+                    {draft.pending.length > 0 && (
+                      <details
+                        className="group shrink-0"
+                        open={sourcesOpen}
+                        onToggle={(event) => setSourcesOpen(event.currentTarget.open)}
+                      >
+                        <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg bg-[#f3f6f4] px-3 py-2 text-sm font-medium text-[#476054] group-open:mb-2 hover:bg-[#eaf1ec] [&::-webkit-details-marker]:hidden">
+                          {props.sources.count ? (
+                            <CircleAlert size={16} className="text-[#9c5816]" />
+                          ) : (
+                            <FileText size={16} />
+                          )}
+                          {props.sources.count ? `${props.sources.count} to review` : "Reviewed items"}
+                          <ChevronDown size={16} className="ml-auto group-open:rotate-180" />
+                        </summary>
+                        <Sources
+                          {...props}
+                          linking={{
+                            sourceId: props.sourceId,
+                            target: linkedField,
+                            select: setLinkedField,
+                            finish: () => {
+                              setReadingSource(true);
+                              setLinkedField(undefined);
+                              props.finish();
+                            },
+                          }}
+                          preview={preview}
+                        />
+                      </details>
+                    )}
+                    {cards}
+                    {!rows.length && item && (
+                      <div className={`${panel} grid justify-items-center gap-3 p-6 text-center`}>
+                        <Icon size={24} />
+                        <h2 className={subheading}>No {sectionTitle?.toLowerCase()}</h2>
+                        <p className="text-[#52625d]">
+                          Add {kind === "Custom" ? "an" : "a"} {item} or leave this section out of your
+                          PDF.
+                        </p>
+                        <Button variant="primary" id="add" onClick={add}>
+                          <Plus />
+                          Add your first {item}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </section>
+            </>
+          )}
+        </div>
+        <div className="sr-only" aria-live="polite">
+          {speech}
+        </div>
+        {preview.reader && (
+          <Viewer preview={preview} mode="Edit" source={showSource ? undefined : selected?.source} />
+        )}
+      </main>
+      {!props.compact && <footer className={bottomBar}>{actions}</footer>}
+      {managing && <ManageSections cv={cv} close={() => setManaging(false)} apply={applySections} />}
+    </>
+  );
+}
