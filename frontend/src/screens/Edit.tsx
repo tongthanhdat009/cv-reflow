@@ -56,7 +56,7 @@ import { Sources, type Workspace } from "./Sources";
 import { TemplatePicker } from "./TemplatePicker";
 
 const inputs = "flex flex-col gap-3.5 p-3.5";
-const moveButton = "min-h-9 min-w-8 text-[#4f695e] [&_svg]:size-4";
+const moveButton = "text-[#4f695e] [&_svg]:size-4";
 const entryPanel =
   "min-w-0 shrink-0 rounded-xl border border-[#d9e4dd] bg-white shadow-[0_2px_5px_#102f2707]";
 
@@ -94,6 +94,7 @@ export function Edit(props: Props) {
   const writing = view === "Write";
   const preview = usePreview(draft, "Edit", false, undefined, writing);
   const [opened, setOpened] = useState(() => position.id || rows[0]?.id);
+  const sectionPicker = useRef<HTMLSelectElement>(null);
   const [removed, setRemoved] = useState<Partial<Record<SectionId, Removed>>>({});
   const [linkedField, setLinkedField] = useState<Target>();
   const [speech, setSpeech] = useState("");
@@ -116,6 +117,7 @@ export function Edit(props: Props) {
     setOpened(row?.id ?? rows[0]?.id);
     setView("Fields");
     if (linkedSource) setSourcesOpen(true);
+    if (sectionPicker.current === document.activeElement) return;
     if (!row) {
       focusOn(rows[0] ? fieldId(rows[0].id, fields[kind][0]) : "add");
       return;
@@ -289,7 +291,7 @@ export function Edit(props: Props) {
         <Icon />
         <span className="min-w-0 text-left wrap-anywhere">{title}</span>
         {!issue && itemNames[kindOf(key)] && (
-          <span className="ml-auto text-xs font-medium text-[#577368] tabular-nums">
+          <span className="ml-auto text-xs font-medium text-[#466257] tabular-nums">
             {rowsOf(cv, key).length}
           </span>
         )}
@@ -400,7 +402,7 @@ export function Edit(props: Props) {
       <section key={row.id} className={entryPanel}>
         <div className="flex min-h-13 items-center gap-0.5 rounded-t-xl py-1 pr-1 pl-2.5">
           <Button
-            className="min-w-0 flex-1 justify-start gap-2 text-left font-[620] text-[#183c32] text-[0.9375rem] [&_svg]:size-4"
+            className="flex-1 justify-start gap-2 text-left font-[620] text-[#183c32] text-[0.9375rem] [&_svg]:size-4"
             id={`card-${row.id}`}
             aria-expanded={expanded}
             onClick={() => {
@@ -463,7 +465,7 @@ export function Edit(props: Props) {
           {expanded && (
             <Button
               variant="danger"
-              className="min-h-9 min-w-9 text-[#64786e] hover:text-[#af341d]"
+              className="text-[#4f695e] hover:text-[#af341d]"
               title={removeLabel}
               aria-label={removeLabel}
               onClick={() => remove(index, row)}
@@ -619,21 +621,21 @@ export function Edit(props: Props) {
         >
           <div className="mr-auto hidden min-w-0 min-[1160px]:block">
             <FileLabel
-              className="gap-2 font-[550] text-[#203b33] max-[1280px]:[&_small]:hidden [&_small]:font-normal [&_small]:text-[#61756c] [&_svg]:size-[17px] [&_svg]:shrink-0"
+              className="gap-2 font-[550] text-[#203b33] max-[1280px]:[&_small]:hidden [&_small]:font-normal [&_small]:text-[#53695f] [&_svg]:size-[17px] [&_svg]:shrink-0"
               draft={draft}
             />
           </div>
           <div className="hidden shrink-0 items-center rounded-[10px] bg-[#edf3ef] p-1 min-[960px]:flex">
             <Button
               aria-pressed={writing}
-              className="min-h-9 gap-1.5 rounded-[7px] px-3 text-sm aria-pressed:bg-white aria-pressed:shadow-sm"
+              className="gap-1.5 rounded-[7px] px-3 text-sm aria-pressed:bg-white aria-pressed:shadow-sm"
               onClick={() => write()}
             >
               <PencilLine size={16} /> Write
             </Button>
             <Button
               aria-pressed={view === "Fields" || view === "Page"}
-              className="min-h-9 gap-1.5 rounded-[7px] px-3 text-sm aria-pressed:bg-white aria-pressed:shadow-sm"
+              className="gap-1.5 rounded-[7px] px-3 text-sm aria-pressed:bg-white aria-pressed:shadow-sm"
               onClick={() => select(position)}
             >
               <ListFilter size={16} /> Fields
@@ -660,7 +662,7 @@ export function Edit(props: Props) {
               return (
                 <Button
                   key={name}
-                  className="min-h-9 gap-1.5 rounded-[7px] text-sm text-[#4e635a] aria-pressed:bg-white aria-pressed:font-semibold aria-pressed:text-[#095943] aria-pressed:shadow-sm"
+                  className="gap-1.5 rounded-[7px] text-sm text-[#4e635a] aria-pressed:bg-white aria-pressed:font-semibold aria-pressed:text-[#095943] aria-pressed:shadow-sm"
                   aria-pressed={view === name}
                   onClick={() => {
                     if (name === "Write") write();
@@ -707,7 +709,7 @@ export function Edit(props: Props) {
               <div className={`min-h-0 min-w-0 ${view === "Page" ? "" : "max-[960px]:hidden"}`}>
                 <button
                   type="button"
-                  className="sr-only z-20 rounded-lg bg-white p-3 text-sm font-semibold text-[#095943] focus:not-sr-only focus:absolute max-[960px]:hidden"
+                  className="sr-only z-20 min-h-11 min-w-11 rounded-lg bg-white text-sm font-semibold text-[#095943] focus:not-sr-only focus:absolute focus:px-3 max-[960px]:hidden"
                   onClick={() => focusOn("section-editor")}
                 >
                   Skip to fields
@@ -733,6 +735,7 @@ export function Edit(props: Props) {
                       <select
                         className="min-h-11 w-full min-w-0 cursor-pointer appearance-none truncate pr-6 pl-6 text-base font-semibold tracking-tight text-[#142f26]"
                         aria-label="CV section"
+                        ref={sectionPicker}
                         value={section}
                         onChange={(event) => choose(event.currentTarget.value as SectionId)}
                       >
@@ -746,7 +749,7 @@ export function Edit(props: Props) {
                     </label>
                     {item && rows.length > 0 && (
                       <Button
-                        className="min-h-9 shrink-0 gap-1.5 rounded-lg bg-[#e5f4eb] px-2.5 text-sm font-semibold hover:bg-[#cee9da] max-[360px]:px-2"
+                        className="shrink-0 gap-1.5 rounded-lg bg-[#e5f4eb] px-2.5 text-sm font-semibold hover:bg-[#cee9da] max-[360px]:px-2"
                         id="add"
                         onClick={add}
                       >
@@ -768,7 +771,7 @@ export function Edit(props: Props) {
                         open={sourcesOpen}
                         onToggle={(event) => setSourcesOpen(event.currentTarget.open)}
                       >
-                        <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg bg-[#f3f6f4] px-3 py-2 text-sm font-medium text-[#476054] group-open:mb-2 hover:bg-[#eaf1ec] [&::-webkit-details-marker]:hidden">
+                        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg bg-[#f3f6f4] px-3 py-2 text-sm font-medium text-[#476054] group-open:mb-2 hover:bg-[#eaf1ec] [&::-webkit-details-marker]:hidden">
                           {props.sources.count ? (
                             <CircleAlert size={16} className="text-[#9c5816]" />
                           ) : (

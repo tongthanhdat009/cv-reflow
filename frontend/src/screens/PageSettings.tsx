@@ -56,10 +56,10 @@ export function PageSettings({
           Reset
         </Button>
       </div>
-      <div className={`${studioScroll} grid content-start gap-5 px-5 py-5`}>
+      <div className={`${studioScroll} grid content-start gap-3 px-5 py-5`}>
         <FontSelect document value={cv.font} change={(font) => change({ ...cv, font })} />
         {controls.map(({ key, label, min, max, step }) => (
-          <label key={key} className="grid gap-2.5">
+          <label key={key} className="grid">
             <span className="flex items-center justify-between font-[550]">
               {label}
               <span className="rounded-md bg-[#edf5f0] px-2 py-1 text-xs font-medium text-[#315c4b] tabular-nums">
@@ -74,7 +74,7 @@ export function PageSettings({
               step={step}
               value={current[key]}
               aria-valuetext={unit(key, current[key])}
-              className="h-5 w-full cursor-pointer appearance-none bg-transparent accent-[#087654] [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-[#087654] [&::-moz-range-track]:h-1.5 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-[#dae7df] [&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-[#dae7df] [&::-webkit-slider-thumb]:-mt-[5px] [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#087654] [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:ring-2 [&::-webkit-slider-thumb]:ring-white"
+              className="h-11 w-full cursor-pointer appearance-none bg-transparent accent-[#087654] [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-[#087654] [&::-moz-range-track]:h-1.5 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-[#dae7df] [&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-[#dae7df] [&::-webkit-slider-thumb]:-mt-[5px] [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#087654] [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:ring-2 [&::-webkit-slider-thumb]:ring-white"
               onChange={(e) =>
                 change({ ...cv, typesetting: { ...current, [key]: e.currentTarget.valueAsNumber } })
               }

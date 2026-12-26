@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ZoomIn, Menu, X } from "lucide-react";
 import { Brand, Button, Questions } from "../ui";
 import { page } from "../layout";
-import { Workflow } from "./Workflow";
+import { useAutoAdvance } from "./useAutoAdvance";
 import { categories, templates, type TemplateId } from "../cv/templates";
 
 export const landingWidth = `${page} max-w-[1304px]`;
@@ -112,8 +112,21 @@ export function FeaturedTemplates({
   disabled: boolean;
 }) {
   const [active, setActive] = useState(1);
+  const stack = useAutoAdvance(
+    disabled ? null : active,
+    () => setActive((active + 1) % featured.length),
+    (figure, duration) => {
+      const progress = figure.querySelector("[data-progress]");
+      return progress
+        ? [progress.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], duration)]
+        : [];
+    },
+  );
   return (
-    <figure className="mx-auto flex w-full max-w-[570px] flex-col items-center pt-7 pb-6 min-[900px]:pt-10 min-[900px]:pb-8">
+    <figure
+      ref={stack}
+      className="mx-auto flex w-full max-w-[570px] flex-col items-center pt-7 pb-6 min-[900px]:pt-10 min-[900px]:pb-8"
+    >
       <div className="relative isolate aspect-[1.33] w-full">
         {featured.map(({ id }, index) => {
           const position = (index - active + 1 + featured.length) % featured.length;
@@ -156,10 +169,16 @@ export function FeaturedTemplates({
             aria-label={`Show ${templates[id].name} in front`}
             aria-pressed={index === active}
             onClick={() => setActive(index)}
-            className="gap-2 rounded-full px-3 text-sm text-[#314e43] aria-pressed:bg-[#103e32] aria-pressed:text-white min-[420px]:px-5"
+            className="relative gap-2 overflow-hidden rounded-full px-3 text-sm text-[#314e43] aria-pressed:bg-[#103e32] aria-pressed:text-white min-[420px]:px-5"
           >
             <span className={`size-2.5 rounded-full ring-1 ring-white/65 ${swatch}`} />
             {templates[id].name}
+            {index === active && (
+              <span
+                data-progress
+                className="absolute inset-x-4 bottom-1 h-0.5 origin-left rounded-full bg-[#88efbf] [transform:scaleX(0)]"
+              />
+            )}
           </Button>
         ))}
       </figcaption>
@@ -167,39 +186,34 @@ export function FeaturedTemplates({
   );
 }
 
-export function LandingGuide({ trySample, disabled }: { trySample: () => void; disabled: boolean }) {
+export function LandingFaq({ disabled }: { disabled: boolean }) {
   return (
-    <>
-      <Workflow trySample={trySample} disabled={disabled} />
-      <section
-        id="faq"
-        tabIndex={-1}
-        aria-labelledby="faq-title"
-        className={`${landingWidth} grid items-start gap-7 py-12 min-[900px]:grid-cols-[36%_1fr] min-[900px]:gap-14 min-[900px]:py-22`}
+    <section
+      id="faq"
+      tabIndex={-1}
+      aria-labelledby="faq-title"
+      className={`${landingWidth} flex flex-col items-center gap-6 py-12 min-[900px]:gap-8 min-[900px]:py-20`}
+    >
+      <h2
+        id="faq-title"
+        className="text-center text-[clamp(2.125rem,3.7vw,3.25rem)] leading-[1.05] font-[630] tracking-[-.055em] text-balance text-[#102f27]"
       >
-        <div className="min-[900px]:pt-3">
-          <h2
-            id="faq-title"
-            className="text-[clamp(2.125rem,3.7vw,3.25rem)] leading-[1.05] font-[630] tracking-[-.055em] text-balance text-[#102f27]"
-          >
-            Frequently asked{" "}
-            <em className="font-[Spectral,Georgia,serif] text-[1.12em] font-semibold text-[#087654]">
-              questions
-            </em>
-          </h2>
-          <Button
-            variant="secondary"
-            className="mt-5 gap-3 rounded-full border-[#bdd3c8] px-5 font-semibold min-[900px]:mt-7"
-            onClick={() => scrollToSection("top", disabled ? "cancel-read" : "choose")}
-          >
-            Back to upload <ArrowUp size={17} />
-          </Button>
-        </div>
-        <div className="rounded-3xl border border-[#d3e3db] bg-[#f7faf7] px-4 shadow-[0_12px_36px_-18px_#123e3226] min-[540px]:px-7">
-          <Questions />
-        </div>
-      </section>
-    </>
+        Frequently asked{" "}
+        <em className="font-[Spectral,Georgia,serif] text-[1.12em] font-semibold text-[#087654]">
+          questions
+        </em>
+      </h2>
+      <div className="w-full max-w-4xl rounded-3xl border border-[#d3e3db] bg-[#f7faf7] px-4 shadow-[0_12px_36px_-18px_#123e3226] min-[540px]:px-7">
+        <Questions />
+      </div>
+      <Button
+        variant="secondary"
+        className="gap-3 rounded-full border-[#bdd3c8] px-5 font-semibold"
+        onClick={() => scrollToSection("top", disabled ? "cancel-read" : "choose")}
+      >
+        Back to upload <ArrowUp size={17} />
+      </Button>
+    </section>
   );
 }
 
@@ -241,7 +255,12 @@ export function LandingFooter({
             <Button className={footerLink} disabled={disabled} onClick={choose}>
               Upload a PDF
             </Button>
-            <Button id="footer-sample" className={footerLink} disabled={disabled} onClick={trySample}>
+            <Button
+              id="footer-sample"
+              className={footerLink}
+              disabled={disabled}
+              onClick={trySample}
+            >
               Try a sample CV
             </Button>
             <Button className={footerLink} onClick={() => scrollToSection("how-it-works")}>

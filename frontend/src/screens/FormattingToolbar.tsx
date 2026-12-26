@@ -29,7 +29,7 @@ import {
 import type { Alignment } from "../cv/format";
 
 const selectStyle =
-  "h-9 min-w-0 cursor-pointer appearance-none truncate rounded-lg border border-[#d3dfd8] bg-white pr-5 pl-2 text-sm text-[#183c32] hover:border-[#82a596] focus-visible:outline-[#087654]";
+  "h-11 min-w-11 cursor-pointer appearance-none truncate rounded-lg border border-[#d3dfd8] bg-white pr-5 pl-2 text-sm text-[#183c32] hover:border-[#82a596] focus-visible:outline-[#087654]";
 const caret = "pointer-events-none absolute right-1 top-1/2 size-3.5 -translate-y-1/2 text-[#48655b]";
 
 export function FontSelect({
@@ -66,7 +66,7 @@ export function FontSelect({
             Mixed
           </option>
         )}
-        <option value="">{document ? "Template" : "Default font"}</option>
+        <option value="">{document ? "Template" : "Default"}</option>
         {fontIds.map((id) => (
           <option key={id} value={id} style={{ fontFamily: fontFamily(id) }}>
             {fontNames[id]}
@@ -92,8 +92,8 @@ const actions = [
   ["clear", RemoveFormatting, "Clear formatting", "\\"],
 ] as const;
 const tool =
-  "w-9 min-h-9 min-w-0 rounded-md text-[#2b493f] hover:bg-[#e3efe8] disabled:opacity-35 aria-pressed:bg-[#d5eee1] aria-pressed:text-[#005139] max-[800px]:min-h-10";
-const divider = <span className="mx-1.5 h-5 w-px bg-[#d9e3dd] max-[360px]:mx-0.5" />;
+  "size-11 shrink-0 rounded-md text-[#2b493f] hover:bg-[#e3efe8] disabled:opacity-35 aria-pressed:bg-[#d5eee1] aria-pressed:text-[#005139]";
+const divider = <span className="mx-1.5 h-5 w-px bg-[#d9e3dd] max-[448px]:hidden" />;
 
 export function FormattingToolbar({
   state,
@@ -101,14 +101,15 @@ export function FormattingToolbar({
   headerAlign,
 }: {
   state: EditorState;
-  run: (command: Command) => void;
+  run: (command: Command, focus?: "editor" | "control") => void;
   headerAlign: Alignment;
 }) {
-  const style = selectedStyle(state);
+  const style = selectedStyle(state, headerAlign);
   const list = selectedList(state);
   const modifier = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
   const field = selectedField(state);
-  const align = style.align ?? (field === "Full name" || field === "Role title" ? headerAlign : "left");
+  const fallback = field === "Full name" || field === "Role title" ? headerAlign : "left";
+  const align = style.mixedAlign ? "mixed" : (style.align ?? fallback);
   const pressed: Partial<Record<(typeof actions)[number][0], boolean>> = {
     bold: hasMark(state, "bold"),
     italic: hasMark(state, "italic"),
@@ -144,16 +145,16 @@ export function FormattingToolbar({
   return (
     <fieldset
       aria-label="Text formatting"
-      className="relative z-10 flex min-w-0 shrink-0 flex-wrap items-center justify-center border-b border-[#d5e0da] bg-white px-2 py-1.5 shadow-[0_2px_4px_#1d483705]"
+      className="relative z-10 flex min-w-0 shrink-0 flex-wrap items-center justify-center border-b border-[#d5e0da] bg-white px-2 py-1 shadow-[0_2px_4px_#1d483705] max-[896px]:flex-col"
     >
-      <div className="flex min-w-0 items-center max-[800px]:w-full max-[800px]:max-w-md max-[390px]:[&>button]:w-8">
+      <div className="flex min-w-0 items-center max-[896px]:w-full max-[896px]:max-w-md">
         {buttons(0, 2)}
-        <div className="flex max-[390px]:hidden">{divider}</div>
-        <div className="w-[154px] min-w-0 max-[800px]:flex-1">
+        {divider}
+        <div className="w-[154px] min-w-0 max-[896px]:flex-1">
           <FontSelect
             mixed={style.mixedFont}
             value={style.font}
-            change={(font) => run(setStyle({ font: font ?? null }))}
+            change={(font) => run(setStyle({ font: font ?? null }), "control")}
           />
         </div>
         <label className="relative ml-1.5 flex">
@@ -162,7 +163,9 @@ export function FormattingToolbar({
             aria-label="Font size"
             title="Font size in points"
             value={style.mixedSize ? "mixed" : (style.size ?? "")}
-            onChange={(event) => run(setStyle({ size: Number(event.currentTarget.value) || null }))}
+            onChange={(event) =>
+              run(setStyle({ size: Number(event.currentTarget.value) || null }), "control")
+            }
           >
             {style.mixedSize && (
               <option value="mixed" disabled>
@@ -181,7 +184,7 @@ export function FormattingToolbar({
         <div className="ml-1 flex shrink-0 rounded-lg border border-[#d3dfd8]">
           <label
             title="Text color"
-            className="relative grid size-[34px] place-items-center rounded-l-[7px] hover:bg-[#e3efe8] focus-within:ring-2 focus-within:ring-[#087654]"
+            className="relative grid size-11 place-items-center rounded-l-[7px] hover:bg-[#e3efe8] focus-within:ring-2 focus-within:ring-[#087654]"
           >
             <Baseline className="size-5 text-[#2b493f]" />
             <span
@@ -199,7 +202,7 @@ export function FormattingToolbar({
           <Button
             aria-label="Reset text color"
             title="Reset text color to template default"
-            className="min-h-0 rounded-l-none rounded-r-[7px] border-l border-[#d3dfd8] px-1.5 text-xs"
+            className="rounded-l-none rounded-r-[7px] border-l border-[#d3dfd8] px-1 text-xs"
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => run(setStyle({ color: null }))}
           >
@@ -207,11 +210,26 @@ export function FormattingToolbar({
           </Button>
         </div>
       </div>
-      <div className="flex min-w-0 items-center max-[800px]:w-full max-[800px]:max-w-md max-[800px]:justify-between">
-        <div className="flex max-[800px]:hidden">{divider}</div>
+      <div className="flex min-w-0 items-center max-[896px]:w-full max-[896px]:max-w-md max-[896px]:justify-between">
+        <div className="flex max-[896px]:hidden">{divider}</div>
         {buttons(2, 5)}
         {divider}
-        {buttons(5, 8)}
+        <div className="flex max-[448px]:hidden">{buttons(5, 8)}</div>
+        <select
+          aria-label="Text alignment"
+          value={align}
+          onChange={(event) => run(setAlignment(event.currentTarget.value as Alignment), "control")}
+          className="h-11 w-[76px] cursor-pointer rounded-lg border border-[#d3dfd8] bg-white px-1 text-xs text-[#183c32] min-[448px]:hidden"
+        >
+          {style.mixedAlign && (
+            <option value="mixed" disabled>
+              Mixed
+            </option>
+          )}
+          <option value="left">Left</option>
+          <option value="center">Center</option>
+          <option value="right">Right</option>
+        </select>
         {divider}
         {buttons(8, 11)}
       </div>

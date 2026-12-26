@@ -13,16 +13,19 @@ import { templateIds, templates, type TemplateId } from "../cv/templates";
 import type { DraftStatus } from "../useDraft";
 import { sampleDraft } from "../cv/sample";
 import { Button, Confirm, FileLabel, focusOn } from "../ui";
+import { Companies } from "./Companies";
 import {
   BrowseButton,
   FeaturedTemplates,
   LandingFooter,
-  LandingGuide,
+  LandingFaq,
   LandingHeader,
   landingWidth,
   scrollToSection,
 } from "./Landing";
 import { type Category, TemplateGallery } from "./TemplateGallery";
+import { Testimonials } from "./Testimonials";
+import { Workflow } from "./Workflow";
 
 async function templateDraft(template: TemplateId) {
   const [{ exampleCV }, { buildPdf }] = await Promise.all([
@@ -280,7 +283,7 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
               >
                 Tailor your CV
                 <br />
-                <em className="font-[Spectral,Georgia,serif] text-[1.115em] leading-[1] font-semibold tracking-[-.062em] text-[#087654]">
+                <em className="font-[Spectral,Georgia,serif] text-[1.115em] leading-[1] font-semibold tracking-[-.062em] text-[#086848]">
                   to the{" "}
                   <span className="relative inline-block after:absolute after:inset-x-0 after:bottom-[.05em] after:-z-1 after:h-[.105em] after:-rotate-2 after:rounded-[90%_30%_70%_45%] after:bg-[#a2e7bd]">
                     role.
@@ -430,7 +433,7 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
                   Codex analyzes your CV via NVIDIA NIM.{" "}
                   <button
                     type="button"
-                    className="cursor-pointer font-semibold text-[#095943] underline underline-offset-2"
+                    className="inline-flex min-h-11 cursor-pointer items-center rounded-sm font-semibold text-[#095943] underline underline-offset-2"
                     onClick={() => scrollToSection("file-privacy")}
                   >
                     File privacy
@@ -457,6 +460,7 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
             />
           </div>
         </section>
+        <Companies />
         <TemplateGallery
           category={category}
           onCategoryChange={setCategory}
@@ -471,10 +475,12 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
           onSample={(id) => void start(undefined, id, previewTrigger.current)}
           apply={draft ? applyTemplate : undefined}
         />
-        <LandingGuide
+        <Workflow
           trySample={() => void start(undefined, undefined, "guide-sample")}
           disabled={state.kind === "reading"}
         />
+        <Testimonials />
+        <LandingFaq disabled={state.kind === "reading"} />
         {state.kind === "confirm-upload" && (
           <Confirm
             title="Replace your draft?"

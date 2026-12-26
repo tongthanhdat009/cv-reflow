@@ -115,7 +115,7 @@ export function Review(
 
   return (
     <main className={`${studio} min-[960px]:grid-cols-[minmax(430px,44%)_minmax(0,1fr)]`}>
-      <div className={studioScroll}>
+      <div className={`${studioScroll} scroll-py-2`}>
         <div className="@container/review mx-auto max-w-[660px] px-4 py-5 min-[540px]:px-7 min-[760px]:py-8 min-[960px]:[@media(max-height:820px)]:py-5 min-[1200px]:px-10 min-[1440px]:px-12">
           <div className="flex flex-wrap items-center justify-between gap-x-2">
             <h1 className={studioTitle} id="heading" tabIndex={-1}>
@@ -123,6 +123,7 @@ export function Review(
             </h1>
             <Button
               className="gap-1.5 text-sm min-[960px]:hidden"
+              aria-haspopup="dialog"
               onClick={() => preview.open("PDF", activeSource?.page)}
             >
               <BookOpen />
@@ -133,7 +134,7 @@ export function Review(
             className={`mt-2 min-w-0 items-center rounded-xl border border-[#dce5df] bg-[#f9fbf9] px-3 py-1.5 min-[760px]:mt-5 min-[760px]:px-4 min-[760px]:py-2 ${canReanalyze ? "grid grid-cols-2 gap-x-3 @min-[28rem]/review:grid-cols-[minmax(0,1fr)_auto_auto]" : "flex gap-2"}`}
           >
             <FileLabel
-              className="mr-auto min-w-0 gap-2.5 font-[550] @max-[28rem]/review:col-span-full @max-[24rem]/screen:[&_small]:hidden [&_svg]:size-8 [&_svg]:rounded-lg [&_svg]:bg-[#ffebe5] [&_svg]:p-1.5 [&_svg]:text-[#ad3f28]"
+              className="mr-auto gap-2.5 font-[550] @max-[28rem]/review:col-span-full @max-[24rem]/screen:[&_small]:hidden [&_svg]:size-8 [&_svg]:rounded-lg [&_svg]:bg-[#ffebe5] [&_svg]:p-1.5 [&_svg]:text-[#ad3f28]"
               draft={draft}
             />
             {canReanalyze && (

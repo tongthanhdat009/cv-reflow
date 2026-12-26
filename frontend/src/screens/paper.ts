@@ -23,7 +23,7 @@ import type { TemplateId } from "../cv/templates.ts";
 import { createEditor, paragraphs, readText, schema } from "./richText.ts";
 
 const detailStyle =
-  "block max-w-full cursor-pointer whitespace-pre-wrap wrap-anywhere text-left hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2";
+  "block min-h-11 min-w-11 max-w-full cursor-pointer whitespace-pre-wrap wrap-anywhere text-left hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2";
 const suffix =
   "max-[560px]:text-[0.88em] min-[560px]:float-right min-[560px]:ml-4 min-[560px]:max-w-2/5 text-[0.93em] tabular-nums";
 const titleStyle = "font-bold [font-family:var(--title-face)] [font-size:var(--title-size)]";
@@ -45,7 +45,7 @@ export function paperState(cv: CV, start?: Target, template: TemplateId = "class
         first,
         `Edit ${title} details`,
         title,
-        "mt-[1.65em] mb-[0.48em] clear-both font-bold [font-family:var(--section-face)] [font-size:var(--section-size)] tracking-[var(--tracking)] text-(--accent) [text-transform:var(--case)]",
+        "mt-2 clear-both font-bold [font-family:var(--section-face)] [font-size:var(--section-size)] tracking-[var(--tracking)] text-(--accent) [text-transform:var(--case)]",
       );
     }
     if (!rows.length) detail(first, `Add to ${title}`, "+ Add entry", "text-sm text-[#437260]");

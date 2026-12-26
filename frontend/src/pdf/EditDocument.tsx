@@ -1,8 +1,8 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { LoaderCircle, Maximize, Minus, MousePointer2, Plus, ZoomIn, ZoomOut } from "lucide-react";
+import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { ListFilter, LoaderCircle, Maximize, Minus, Plus, ZoomIn, ZoomOut } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { layoutOf, rowsOf, type Draft, type Target } from "../cv/model";
-import { Button } from "../ui";
+import { Button, Modal } from "../ui";
 import type { Preview } from "./usePreview";
 import { usePdf } from "./Viewer";
 import type { PdfRegion } from "./write";
@@ -124,13 +124,30 @@ function selectedBand(regions: PdfRegion[], position: Target, clicked?: PdfRegio
   );
 }
 
+function fieldsAt(event: MouseEvent<HTMLButtonElement>, regions: PdfRegion[]) {
+  if (event.detail === 0) return regions;
+  const page = event.currentTarget.getBoundingClientRect();
+  const x = event.clientX - page.left;
+  const y = event.clientY - page.top;
+  const radius = 22;
+  return regions.filter(({ left, right, top, bottom }) => {
+    const centerX = ((left + right) * page.width) / 2;
+    const centerY = ((top + bottom) * page.height) / 2;
+    return (
+      Math.abs(x - centerX) <= Math.max(radius, ((right - left) * page.width) / 2) &&
+      Math.abs(y - centerY) <= Math.max(radius, ((bottom - top) * page.height) / 2)
+    );
+  });
+}
+
 export function EditDocument({ preview, draft, select }: Props) {
   const { displayed, ready, failed, glyphMessage } = preview;
   const { pdf, reload, error } = usePdf(displayed?.file);
   const [zoom, setZoom] = useState(100);
   const scroll = useRef<HTMLDivElement>(null);
-  const marker = useRef<HTMLButtonElement>(null);
+  const marker = useRef<HTMLSpanElement>(null);
   const [clicked, setClicked] = useState<PdfRegion>();
+  const [choices, setChoices] = useState<PdfRegion[]>([]);
   const active =
     displayed &&
     selectedBand(
@@ -151,6 +168,17 @@ export function EditDocument({ preview, draft, select }: Props) {
     }
   }
   const pages = displayed?.pages ?? 0;
+  function labelFor({ target, heading }: PdfRegion) {
+    const title = layout.find((item) => item.id === target.section)?.title;
+    return heading
+      ? `Edit ${title} section`
+      : `Edit ${title} · ${target.field}${rowNumbers.get(target.id) ?? ""}`;
+  }
+  function openField(region: PdfRegion) {
+    setChoices([]);
+    setClicked(region);
+    select(region.target);
+  }
   const [page, setPage] = useState(1);
   const selectedPage = active?.page;
   const selectedRow = active?.target.id;
@@ -211,47 +239,52 @@ export function EditDocument({ preview, draft, select }: Props) {
             className="mx-auto flex flex-col gap-5"
             style={{ width: `${zoom}%`, maxWidth: `${zoom * 8.2}px` }}
           >
-            {Array.from({ length: pages }, (_, i) => i + 1).map((number) => (
-              <div
-                key={number}
-                data-sheet={number}
-                className="relative aspect-[210/297] w-full bg-white shadow-[0_2px_5px_#17362b0d,0_10px_24px_#17362b10] ring-1 ring-black/5"
-              >
-                <PageImage document={pdf} number={number} retry={reload}>
-                  {displayed.regions
-                    .filter((region) => region.page === number)
-                    .map((region) => {
-                      const { target, top, bottom } = region;
-                      const heading = layout.find((item) => item.id === target.section)?.title;
-                      const label = region.heading
-                        ? `Edit ${heading} section`
-                        : `Edit ${heading} · ${target.field}${rowNumbers.get(target.id) ?? ""}`;
-                      return (
-                        <button
-                          key={`${target.id}:${target.field}:${top}:${region.left}`}
-                          type="button"
-                          title={label}
-                          aria-label={label}
-                          aria-current={(!!ready && region === active) || undefined}
-                          ref={region === active ? marker : undefined}
-                          disabled={!ready}
-                          className="absolute cursor-text rounded-[3px] transition-colors hover:bg-emerald-500/10 hover:ring-1 hover:ring-[#289874] focus-visible:ring-2 aria-current:bg-emerald-500/5 aria-current:ring-1 aria-current:ring-[#289874]/65 disabled:cursor-wait"
-                          style={{
-                            left: `${region.left * 100}%`,
-                            width: `${(region.right - region.left) * 100}%`,
-                            top: `${top * 100}%`,
-                            height: `${(bottom - top) * 100}%`,
-                          }}
-                          onClick={() => {
-                            setClicked(region);
-                            select(target);
-                          }}
-                        />
-                      );
-                    })}
-                </PageImage>
-              </div>
-            ))}
+            {Array.from({ length: pages }, (_, i) => i + 1).map((number) => {
+              const regions = displayed.regions.filter((region) => region.page === number);
+              return (
+                <div
+                  key={number}
+                  data-sheet={number}
+                  className="relative aspect-[210/297] w-full bg-white shadow-[0_2px_5px_#17362b0d,0_10px_24px_#17362b10] ring-1 ring-black/5"
+                >
+                  <PageImage document={pdf} number={number} retry={reload}>
+                    <button
+                      type="button"
+                      aria-label={`Choose a field on page ${number}`}
+                      aria-haspopup="dialog"
+                      disabled={!ready}
+                      className="absolute inset-0 focus-visible:-outline-offset-4! disabled:cursor-wait"
+                      onClick={(event) => {
+                        const matches = fieldsAt(event, regions);
+                        const [first, second] = matches;
+                        if (second) setChoices(matches);
+                        else if (first) openField(first);
+                      }}
+                    >
+                      {regions.map((region) => {
+                        const { target, top, bottom } = region;
+                        return (
+                          <span
+                            key={`${target.id}:${target.field}:${top}:${region.left}`}
+                            title={labelFor(region)}
+                            aria-hidden="true"
+                            data-current={ready && region === active ? "" : undefined}
+                            ref={region === active ? marker : undefined}
+                            className="absolute cursor-text rounded-[3px] transition-colors hover:bg-emerald-500/10 hover:ring-1 hover:ring-[#289874] data-current:bg-emerald-500/5 data-current:ring-1 data-current:ring-[#289874]/65"
+                            style={{
+                              left: `${region.left * 100}%`,
+                              width: `${(region.right - region.left) * 100}%`,
+                              top: `${top * 100}%`,
+                              height: `${(bottom - top) * 100}%`,
+                            }}
+                          />
+                        );
+                      })}
+                    </button>
+                  </PageImage>
+                </div>
+              );
+            })}
           </div>
         ) : (
           <div className="grid min-h-64 place-content-center text-[#426558]" role="status">
@@ -259,14 +292,34 @@ export function EditDocument({ preview, draft, select }: Props) {
           </div>
         )}
       </div>
+      {choices.length > 0 && (
+        <Modal title="Choose a field" close={() => setChoices([])}>
+          <div className="grid divide-y divide-[#dce5df]">
+            {choices.map((region) => (
+              <Button
+                key={`${region.target.id}:${region.target.field}:${region.top}:${region.left}`}
+                className="justify-start px-2 text-left text-sm"
+                onClick={() => openField(region)}
+              >
+                {labelFor(region)}
+              </Button>
+            ))}
+          </div>
+        </Modal>
+      )}
       {pages > 0 && !failed && !error && (
         <div className="flex shrink-0 items-center justify-center gap-0.5 border-t border-[#d2ded7] bg-[#f8faf9] px-1.5 text-[13px] font-medium whitespace-nowrap text-[#224d40] tabular-nums [&_button]:text-[#224d40] [&_button]:hover:bg-[#e5eee8] [&_svg]:size-4">
-          <span className="mr-auto hidden items-center gap-1.5 pl-3 text-xs font-normal text-[#486057] @min-[29rem]/document:flex">
-            <MousePointer2 /> Click text to edit
-          </span>
-          <span className="mr-auto hidden pl-1.5 text-xs font-normal @min-[21rem]/document:inline @min-[29rem]/document:hidden">
-            Tap to edit
-          </span>
+          <Button
+            className="mr-auto gap-1.5 px-2"
+            aria-label="Choose a field"
+            title="Choose a field"
+            aria-haspopup="dialog"
+            disabled={!ready}
+            onClick={() => setChoices(ready?.regions.filter((region) => region.page === page) ?? [])}
+          >
+            <ListFilter />
+            <span className="hidden @min-[27rem]/document:inline">Choose a field</span>
+          </Button>
           <span className="inline-flex items-center gap-2 px-2" aria-live="polite">
             {(!ready || !pdf) && (
               <LoaderCircle className="motion-safe:animate-spin" aria-label="Updating" />

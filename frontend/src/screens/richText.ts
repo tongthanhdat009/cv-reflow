@@ -277,8 +277,13 @@ function selectsEntireCV({ doc, selection }: EditorState) {
   return selection instanceof AllSelection && doc.firstChild?.type !== schema.nodes.paragraph;
 }
 
-type SelectionStyle = TextStyle & { align?: Alignment; mixedFont?: true; mixedSize?: true };
-export function selectedStyle(state: EditorState): SelectionStyle {
+type SelectionStyle = TextStyle & {
+  align?: Alignment;
+  mixedAlign?: true;
+  mixedFont?: true;
+  mixedSize?: true;
+};
+export function selectedStyle(state: EditorState, headerAlign: Alignment = "left"): SelectionStyle {
   const { empty, from, to, $from } = state.selection;
   if (empty) {
     const style = inlineStyle(state.storedMarks ?? $from.marks());
@@ -287,11 +292,17 @@ export function selectedStyle(state: EditorState): SelectionStyle {
   const entireCV = selectsEntireCV(state);
   let hasFontOverride = false;
   let common: SelectionStyle | undefined;
-  let align: Alignment | null | undefined;
-  state.doc.nodesBetween(from, to, (node) => {
+  let align: Alignment | undefined;
+  let hasAlignment = false;
+  let mixedAlign = false;
+  state.doc.nodesBetween(from, to, (node, _pos, parent) => {
     if (node.isTextblock) {
-      if (align === undefined) align = node.attrs.align;
-      else if (align !== node.attrs.align) align = null;
+      if (node.attrs.align) hasAlignment = true;
+      const field = parent?.attrs.target?.field;
+      const fallback = field === "Full name" || field === "Role title" ? headerAlign : "left";
+      const current = node.attrs.align ?? fallback;
+      if (align && current !== align) mixedAlign = true;
+      align = current;
     }
     if (!node.isText) return;
     const style = inlineStyle(node.marks);
@@ -312,7 +323,8 @@ export function selectedStyle(state: EditorState): SelectionStyle {
   const result = common ?? {};
   if (hasFontOverride) result.mixedFont = true;
   else if (entireCV && state.doc.attrs.font) result.font = state.doc.attrs.font;
-  if (align) result.align = align;
+  if (mixedAlign) result.mixedAlign = true;
+  else if (hasAlignment) result.align = align;
   return result;
 }
 
