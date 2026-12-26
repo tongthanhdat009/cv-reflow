@@ -85,17 +85,23 @@ function remote(command: string, input: Buffer | string, signal: AbortSignal, re
   });
 }
 
-export async function analyzePdf(pdf: Buffer, signal: AbortSignal, report: Report) {
-  const content = await remote(extractText, pdf, signal, report);
-  const pages = sourcePages(content);
-  if (!pages.some((page) => page.length)) throw new AnalysisError(422, "no_text");
-  if (content.length > 65_000 || pages.length > 50) throw new AnalysisError(422, "too_much_text");
-  report("connect");
-  const output = await remote(codex, promptFor(pages), signal, report);
-  try {
-    return parseAnalysis(output, pages);
-  } catch (error) {
-    if (error instanceof AnalysisError) throw error;
-    throw new AnalysisError(502, "invalid_analysis");
-  }
+type Transport<Input> = (input: Input, signal: AbortSignal, report: Report) => Promise<string>;
+
+export function createAnalyzer(extract: Transport<Buffer>, infer: Transport<string>) {
+  return async (pdf: Buffer, signal: AbortSignal, report: Report) => {
+    const content = await extract(pdf, signal, report);
+    const pages = sourcePages(content);
+    if (!pages.some((page) => page.length)) throw new AnalysisError(422, "no_text");
+    if (content.length > 65_000 || pages.length > 50) throw new AnalysisError(422, "too_much_text");
+    report("connect");
+    const output = await infer(promptFor(pages), signal, report);
+    try {
+      return parseAnalysis(output, pages);
+    } catch (error) {
+      if (error instanceof AnalysisError) throw error;
+      throw new AnalysisError(502, "invalid_analysis");
+    }
+  };
 }
+
+export const analyzePdf = createAnalyzer(remote.bind(null, extractText), remote.bind(null, codex));

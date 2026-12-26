@@ -1,0 +1,150 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { once } from "node:events";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import { createApp } from "../../src/app.ts";
+import { createAnalyzer } from "../../src/modules/analysis/analyze.ts";
+import type { Analysis } from "../../src/modules/analysis/format.ts";
+
+const samples = [
+  {
+    file: "designer-en.pdf",
+    name: "Alex Morgan",
+    email: "alex@example.com",
+    summary: "Product designer for transport apps.",
+    school: "Design College",
+    period: "2020",
+    schoolLine: 10,
+    skills: ["Figma", "Sketch"],
+    project: "Transit Map",
+    projectLine: 15,
+    description: "Mapped bus routes.",
+    experience: [
+      {
+        role: "Designer",
+        roleBeforeStart: true,
+        dateLine: 6,
+        employerLine: 7,
+        company: "Map Studio",
+        location: "",
+        start: "Apr 2021",
+        end: "May 2024",
+        description: "",
+        descriptionLines: [8],
+      },
+    ],
+  },
+  {
+    file: "student-vi.pdf",
+    name: "Nguyễn Minh An",
+    email: "an@example.com",
+    summary: "Sinh viên công nghệ thông tin.",
+    school: "Đại học Mẫu",
+    period: "2022 - 2026",
+    schoolLine: 6,
+    skills: ["TypeScript", "React"],
+    project: "Bản đồ số",
+    projectLine: 11,
+    description: "Hiển thị tuyến xe buýt.",
+    experience: [],
+  },
+];
+
+function modelResponse(sample: (typeof samples)[number]) {
+  return JSON.stringify({
+    documentType: "cv",
+    contact: {
+      name: sample.name,
+      email: sample.email,
+      roleTitle: "",
+      roleLines: [],
+      phone: "",
+      website: "",
+      location: "",
+      additionalDetails: "",
+    },
+    summary: sample.summary,
+    experience: sample.experience,
+    education: [
+      {
+        school: sample.school,
+        period: sample.period,
+        degree: "",
+        description: "",
+        coveredLines: [sample.schoolLine],
+      },
+    ],
+    skills: [{ group: "", items: sample.skills }],
+    projects: [
+      {
+        name: sample.project,
+        subtitle: "",
+        period: "",
+        link: "",
+        description: "",
+        descriptionLines: [sample.projectLine],
+      },
+    ],
+    sections: [],
+    unplaced: [sample.schoolLine, sample.projectLine],
+  });
+}
+
+const databaseUrl = process.env.TEST_DATABASE_URL;
+
+test("upload and persist PDF CVs", { skip: databaseUrl ? false : "Set TEST_DATABASE_URL" }, async (t) => {
+  process.env.DATABASE_URL = databaseUrl;
+  const { pool, checkDatabase } = await import("../../src/db/pool.ts");
+  const { saveAnalysis } = await import("../../src/modules/analysis/analysis.repository.ts");
+  t.after(() => pool.end());
+
+  for (const sample of samples) {
+    await t.test(sample.file, async (t) => {
+      const pdf = await readFile(new URL(`../fixtures/${sample.file}`, import.meta.url));
+      let modelInput = "";
+      const analyzePdf = createAnalyzer(
+        async (input) =>
+          execFileSync("pdftotext", ["-raw", "-enc", "UTF-8", "-", "-"], { input, encoding: "utf8" }),
+        async (input) => {
+          modelInput = input;
+          return modelResponse(sample);
+        },
+      );
+      const app = createApp({ checkDatabase, analyzePdf, saveAnalysis });
+      const server = app.listen(0, "127.0.0.1");
+      t.after(() => server.close());
+      await once(server, "listening");
+      const address = server.address();
+      assert.ok(address && typeof address === "object");
+      const response = await fetch(`http://127.0.0.1:${address.port}/api/analyses`, {
+        method: "POST",
+        headers: { "Content-Type": "application/pdf" },
+        body: new Uint8Array(pdf),
+      });
+      assert.equal(response.status, 201);
+      const { id, ...analysis } = (await response.json()) as Analysis & { id: string };
+      t.after(async () => {
+        await pool.query("DELETE FROM cv_analyses WHERE id = $1", [id]);
+      });
+
+      assert.ok(modelInput.includes(sample.name));
+      assert.ok(modelInput.includes(sample.summary));
+      assert.equal(analysis.pages, 1);
+      assert.deepEqual(analysis.pending, []);
+      const { cv } = analysis;
+      assert.equal(cv.Contact[0]?.values.Email, sample.email);
+      assert.equal(cv.Education[0]?.values.School, sample.school);
+      assert.deepEqual(cv.Skills.map((row) => row.values.Skill), sample.skills);
+      assert.equal(cv.Projects[0]?.values.Description, sample.description);
+      assert.equal(cv.Experience.length, sample.experience.length);
+      if (sample.experience.length) {
+        assert.equal(cv.Experience[0]?.values["Job title"], "Product Designer");
+        assert.equal(cv.Experience[0]?.values.Description, "Improved the city route planner.");
+      }
+
+      const saved = await pool.query("SELECT result, pdf_bytes FROM cv_analyses WHERE id = $1", [id]);
+      assert.deepEqual(saved.rows, [{ result: analysis, pdf_bytes: pdf.length }]);
+    });
+  }
+});
