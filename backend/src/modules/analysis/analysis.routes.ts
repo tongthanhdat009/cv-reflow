@@ -47,6 +47,7 @@ export function createAnalysisRouter({ checkDatabase, analyzePdf, saveAnalysis }
       res.write(eventLine({ type: "stage", stage }));
     };
     let fallback = "database_unavailable";
+    let heartbeat: NodeJS.Timeout | undefined;
     active++;
     try {
       await checkDatabase();
@@ -58,6 +59,8 @@ export function createAnalysisRouter({ checkDatabase, analyzePdf, saveAnalysis }
           "X-Accel-Buffering": "no",
         });
         report("extract");
+        heartbeat = setInterval(() => res.write("\n"), 20_000);
+        res.once("close", () => clearInterval(heartbeat));
       }
       fallback = "analysis_unavailable";
       const result = await analyzePdf(pdf, signal, report);
@@ -79,6 +82,7 @@ export function createAnalysisRouter({ checkDatabase, analyzePdf, saveAnalysis }
       if (res.headersSent) res.end(eventLine({ type: "error", error: failure.message }));
       else res.status(failure.status).json({ error: failure.message });
     } finally {
+      clearInterval(heartbeat);
       active--;
     }
   });
