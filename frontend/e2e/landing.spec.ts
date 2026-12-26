@@ -16,6 +16,7 @@ test("cycle through the featured CVs and scroll the company logos", async ({ pag
   const companies = page.getByRole("region", { name: "Our users have been hired at" });
   await companies.scrollIntoViewIfNeeded();
   const logos = companies.getByRole("img");
+  await expect(companies.getByText("Sample placements")).toBeHidden();
   await expect(companies.getByRole("button")).toHaveCount(0);
   await expect(logos).toHaveCount(8);
   await expect
@@ -83,7 +84,7 @@ test("rotate testimonials and navigate them with the controls and arrow keys", a
   const third = allCards.filter({ hasText: mobile ? "Lena Nguyen" : "Grace Ellis" });
   await expect(cards).toHaveCount(mobile ? 1 : 3);
   await expect(allCards).toHaveCount(9);
-  await expect(stories.getByText("Sample testimonials")).toBeVisible();
+  await expect(stories.getByText("Sample testimonials")).toBeHidden();
   await expect(first).toBeInViewport();
   await expect(second).toBeInViewport({ ratio: 0.99, timeout: 9000 });
   await expect(first).not.toBeInViewport();

@@ -91,15 +91,14 @@ export function Testimonials() {
       onKeyDown={navigate}
       onBlur={() => setReadingControls(false)}
     >
-      <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1 min-[640px]:grid-cols-[1fr_auto_auto] min-[640px]:gap-x-6">
+      <div className="grid grid-cols-[1fr_auto] items-center gap-2">
         <h2
           id="testimonials-title"
           className={`${sectionTitle} max-[350px]:text-xl min-[350px]:max-[420px]:text-2xl`}
         >
           What People Say
         </h2>
-        <p className="text-sm text-[#52665e]">Sample testimonials</p>
-        <div className="flex gap-1 max-[640px]:col-start-2 max-[640px]:row-span-2 max-[640px]:row-start-1 min-[490px]:gap-2">
+        <div className="flex gap-1 min-[490px]:gap-2">
           <CarouselArrows item="testimonial" carousel={carousel} />
         </div>
       </div>
