@@ -94,7 +94,8 @@ export function Edit(props: Props) {
   const writing = view === "Write";
   const preview = usePreview(draft, "Edit", false, undefined, writing);
   const [opened, setOpened] = useState(() => position.id || rows[0]?.id);
-  const sectionPicker = useRef<HTMLSelectElement>(null);
+  const stackedSection = !props.compact && (writing || view === "Fields") ? section : undefined;
+  const activeSection = useRef<HTMLButtonElement>(null);
   const [removed, setRemoved] = useState<Partial<Record<SectionId, Removed>>>({});
   const [linkedField, setLinkedField] = useState<Target>();
   const [speech, setSpeech] = useState("");
@@ -107,6 +108,9 @@ export function Edit(props: Props) {
   const originalSource = showSource || selected?.source;
   const undo = removed[section];
   useLayoutEffect(loadFonts, []);
+  useLayoutEffect(() => {
+    if (stackedSection) activeSection.current?.scrollIntoView({ block: "nearest" });
+  }, [stackedSection]);
 
   const focusTarget = useEffectEvent((requested?: Target) => {
     const target =
@@ -117,7 +121,6 @@ export function Edit(props: Props) {
     setOpened(row?.id ?? rows[0]?.id);
     setView("Fields");
     if (linkedSource) setSourcesOpen(true);
-    if (sectionPicker.current === document.activeElement) return;
     if (!row) {
       focusOn(rows[0] ? fieldId(rows[0].id, fields[kind][0]) : "add");
       return;
@@ -283,20 +286,21 @@ export function Edit(props: Props) {
     const issue = problems.find((e) => e.section === key);
     return (
       <Button
-        className="justify-start gap-2.5 rounded-[9px] px-3 py-2.5 text-sm font-[500] text-[#395448] aria-pressed:bg-[#e1f2e8] aria-pressed:font-semibold aria-pressed:text-[#084c39] [&_svg]:size-[17px]"
+        className="gap-1 rounded-[9px] px-1 py-1 text-sm text-[#395448] aria-pressed:bg-[#e1f2e8] aria-pressed:font-semibold aria-pressed:text-[#084c39] max-[1120px]:border max-[1120px]:border-[#dce5df] max-[1120px]:aria-pressed:border-[#095943] min-[1120px]:justify-start min-[1120px]:gap-2.5 min-[1120px]:px-3 min-[1120px]:py-2.5 [&_svg]:size-[17px]"
         key={key}
+        ref={key === section ? activeSection : undefined}
         aria-pressed={key === section && view !== "Layout"}
         onClick={() => choose(key)}
       >
-        <Icon />
-        <span className="min-w-0 text-left wrap-anywhere">{title}</span>
+        <Icon className="max-[1120px]:hidden" />
+        <span className="min-w-0 wrap-anywhere min-[1120px]:text-left">{title}</span>
         {!issue && itemNames[kindOf(key)] && (
-          <span className="ml-auto text-xs font-medium text-[#466257] tabular-nums">
+          <span className="ml-auto text-xs font-medium text-[#466257] tabular-nums max-[1120px]:hidden">
             {rowsOf(cv, key).length}
           </span>
         )}
         {issue && (
-          <span className="ml-auto text-[#a04713]">
+          <span className="text-[#a04713] min-[1120px]:ml-auto">
             <CircleAlert size={15} />
             <span className="sr-only">{issue.message}</span>
           </span>
@@ -678,17 +682,17 @@ export function Edit(props: Props) {
           </div>
         </div>
         <div
-          className={`row-start-2 grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] ${writing ? "min-[1120px]:grid-cols-[216px_minmax(0,1fr)] min-[1440px]:grid-cols-[236px_minmax(0,1fr)]" : "min-[960px]:grid-cols-[minmax(0,1fr)_380px] min-[1120px]:grid-cols-[198px_minmax(0,1fr)_360px] min-[1240px]:grid-cols-[216px_minmax(0,1fr)_390px] min-[1440px]:grid-cols-[236px_minmax(0,1fr)_428px]"}`}
+          className={`row-start-2 grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] ${stackedSection ? "max-[1120px]:grid-rows-[auto_minmax(0,1fr)]" : ""} ${writing ? "min-[1120px]:grid-cols-[216px_minmax(0,1fr)] min-[1440px]:grid-cols-[236px_minmax(0,1fr)]" : "min-[960px]:grid-cols-[minmax(0,1fr)_380px] min-[1120px]:grid-cols-[198px_minmax(0,1fr)_360px] min-[1240px]:grid-cols-[216px_minmax(0,1fr)_390px] min-[1440px]:grid-cols-[236px_minmax(0,1fr)_428px]"}`}
         >
           <nav
-            className={`${studioScroll} hidden auto-rows-max content-start gap-1 border-r border-[#dce5df] px-2.5 py-5 min-[1120px]:grid`}
+            className={`${studioScroll} grid auto-rows-max content-start gap-1 border-[#dce5df] px-2.5 max-[1120px]:col-span-full max-[1120px]:max-h-[min(25dvh,10rem)] max-[1120px]:grid-cols-3 max-[1120px]:border-b max-[1120px]:py-2 min-[680px]:max-[1120px]:grid-cols-6 min-[1120px]:border-r min-[1120px]:py-5 ${stackedSection ? "" : "max-[1120px]:hidden"}`}
             aria-label="CV sections"
           >
-            <h2 className="mb-2 px-3 text-[11px] font-semibold tracking-[0.12em] text-[#60746b] uppercase">
+            <h2 className="mb-2 px-3 text-[11px] font-semibold tracking-[0.12em] text-[#60746b] uppercase max-[1120px]:hidden">
               Sections
             </h2>
             {nav}
-            {manageButton}
+            <div className="max-[1120px]:hidden min-[1120px]:contents">{manageButton}</div>
           </nav>
           {writing ? (
             <WriteDocument
@@ -727,26 +731,9 @@ export function Edit(props: Props) {
                 )}
                 <div className={settings ? "hidden" : "flex min-h-0 flex-1 flex-col"}>
                   <div className="mx-auto flex w-full max-w-2xl shrink-0 items-center gap-2 border-b border-[#e4ebe6] px-4 py-2 min-[1120px]:px-5 min-[1120px]:py-3">
-                    <h2 className="mr-auto hidden min-w-0 text-lg leading-tight font-[650] tracking-tight wrap-anywhere text-[#142f26] min-[1120px]:block">
+                    <h2 className="mr-auto min-w-0 text-lg leading-tight font-[650] tracking-tight wrap-anywhere text-[#142f26]">
                       {sectionTitle}
                     </h2>
-                    <label className="relative mr-auto flex min-w-0 flex-1 items-center min-[1120px]:hidden">
-                      <Icon className="pointer-events-none absolute left-0 text-[#095943]" size={17} />
-                      <select
-                        className="min-h-11 w-full min-w-0 cursor-pointer appearance-none truncate pr-6 pl-6 text-base font-semibold tracking-tight text-[#142f26]"
-                        aria-label="CV section"
-                        ref={sectionPicker}
-                        value={section}
-                        onChange={(event) => choose(event.currentTarget.value as SectionId)}
-                      >
-                        {layout.map(({ id, title }) => (
-                          <option value={id} key={id}>
-                            {title}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown size={16} className="pointer-events-none absolute right-0" />
-                    </label>
                     {item && rows.length > 0 && (
                       <Button
                         className="shrink-0 gap-1.5 rounded-lg bg-[#e5f4eb] px-2.5 text-sm font-semibold hover:bg-[#cee9da] max-[360px]:px-2"

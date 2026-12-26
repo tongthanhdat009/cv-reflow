@@ -12,6 +12,7 @@ const samples = [
     file: "designer-en.pdf",
     name: "Alex Morgan",
     email: "alex@example.com",
+    heading: "Summary",
     summary: "Product designer for transport apps.",
     school: "Design College",
     period: "2020",
@@ -39,6 +40,7 @@ const samples = [
     file: "student-vi.pdf",
     name: "Nguyễn Minh An",
     email: "an@example.com",
+    heading: "Tóm tắt",
     summary: "Sinh viên công nghệ thông tin.",
     school: "Đại học Mẫu",
     period: "2022 - 2026",
@@ -64,7 +66,7 @@ function modelResponse(sample: (typeof samples)[number]) {
       location: "",
       additionalDetails: "",
     },
-    summary: sample.summary,
+    summary: "",
     experience: sample.experience,
     education: [
       {
@@ -134,6 +136,8 @@ test("upload and persist PDF CVs", { skip: databaseUrl ? false : "Set TEST_DATAB
       assert.deepEqual(analysis.pending, []);
       const { cv } = analysis;
       assert.equal(cv.Contact[0]?.values.Email, sample.email);
+      assert.equal(cv.Summary[0]?.values.Summary, sample.summary);
+      assert.deepEqual(cv.layout[0], { id: "Summary", title: sample.heading, hidden: false });
       assert.equal(cv.Education[0]?.values.School, sample.school);
       assert.deepEqual(cv.Skills.map((row) => row.values.Skill), sample.skills);
       assert.equal(cv.Projects[0]?.values.Description, sample.description);

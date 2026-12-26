@@ -28,7 +28,7 @@ const cv: CV = {
 
 async function tabTo(page: Page, target: Locator) {
   await expect(target).toBeVisible();
-  for (let i = 0; i < 35; i++) {
+  for (let i = 0; i < 50; i++) {
     if (await target.evaluate((element) => element === document.activeElement)) break;
     await page.keyboard.press("Tab");
   }
@@ -84,11 +84,24 @@ test("upload, review, edit, restore and download a Vietnamese CV", async ({ page
   await page.keyboard.press("Enter");
   const editor = page.getByRole("textbox", { name: "CV document" });
   await expect(editor).toContainText("Nguyễn Minh An");
+  const sections = page.getByRole("navigation", { name: "CV sections" });
+  await expect(sections.getByRole("button", { name: /^Tóm tắt/ })).toBeInViewport();
+  await expect(sections.getByRole("button", { name: /^Học vấn/ })).toBeInViewport();
+  await expect(sections.getByRole("button", { name: /^Experience/ })).toHaveCount(0);
   await checkScreen(page, "Write");
   await tabTo(page, button("Fields"));
   await page.keyboard.press("Enter");
   const fullName = page.getByRole("textbox", { name: "Full name" });
   await expect(fullName).toBeFocused();
+  const sectionEditor = page.getByRole("region", { name: "Section editor" });
+  const navBox = await sections.boundingBox();
+  const editorBox = await sectionEditor.boundingBox();
+  if (!navBox || !editorBox) throw new Error("Section list and editor must both be visible");
+  if (test.info().project.use.isMobile) {
+    expect(navBox.y + navBox.height).toBeLessThanOrEqual(editorBox.y);
+  } else {
+    expect(navBox.x + navBox.width).toBeLessThanOrEqual(editorBox.x);
+  }
   await page.keyboard.press("Tab");
   const role = page.getByRole("textbox", { name: "Role title" });
   await expect(role).toBeFocused();
@@ -168,13 +181,18 @@ test("reach editor controls and return from dialogs by keyboard", async ({ page 
   await page.keyboard.press("Enter");
   await expect(page.getByRole("textbox", { name: "Email", exact: true })).toBeFocused();
   if (test.info().project.use.isMobile) {
-    const picker = page.getByRole("combobox", { name: "CV section" });
-    await picker.focus();
-    for (const section of ["Summary", "Experience"]) {
-      await page.keyboard.press("ArrowDown");
-      await expect(picker).toHaveValue(section);
-      await expect(picker).toBeFocused();
-    }
+    const sections = page.getByRole("navigation", { name: "CV sections" });
+    const experience = sections.getByRole("button", { name: /^Experience/ });
+    await sections.getByRole("button", { name: "Summary" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(experience).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(experience).toHaveAttribute("aria-pressed", "true");
+    await expect(button("Edit Job title in document")).toBeFocused();
+    const education = sections.getByRole("button", { name: /^Education/ });
+    await education.tap();
+    await expect(education).toHaveAttribute("aria-pressed", "true");
+    await expect(button("Edit School in document")).toBeFocused();
   }
 });
 

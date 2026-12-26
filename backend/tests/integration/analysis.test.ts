@@ -370,6 +370,66 @@ test("a role can repeat the end of its employer name on a separate dated line", 
   assert.equal(readTitle("Lab", 0), job.role);
 });
 
+test("a missing summary is restored from its own section, in order, without duplicate review items", () => {
+  const input = sourcePages("Lan\nSkills\nFigma\nTóm tắt:\nNhà thiết kế\nsản phẩm.\nChứng chỉ\nUX");
+  const output = {
+    ...model,
+    experience: [],
+    skills: [{ group: "", items: ["Figma"] }],
+    sections: [
+      { kind: "Skills", title: "Skills", entries: [] },
+      { kind: "Custom", title: "Chứng chỉ", entries: [{ ...blankEntry, title: "UX" }] },
+    ],
+    unplaced: [4, 5, 6],
+  };
+  const { cv, pending } = parseAnalysis(JSON.stringify(output), input);
+  assert.equal(cv.Summary[0]?.values.Summary, "Nhà thiết kế sản phẩm.");
+  assert.deepEqual(cv.layout.filter((item) => !item.hidden).map((item) => item.title), [
+    "Skills", "Tóm tắt", "Chứng chỉ",
+  ]);
+  assert.deepEqual(pending, []);
+});
+
+test("a short summary cited as a headline belongs under its printed heading only", () => {
+  const contact = { ...model.contact, roleTitle: "UX designer.", roleLines: [3] };
+  const output = JSON.stringify({ ...model, contact, unplaced: [3] });
+  const { cv, pending } = parseAnalysis(output, [["Lan", "Profile", "UX designer.", "Experience"]]);
+  assert.equal(cv.Contact[0]?.values["Role title"], "");
+  assert.equal(cv.Summary[0]?.values.Summary, "UX designer.");
+  assert.deepEqual(pending, []);
+});
+
+test("summary recovery respects translated headings and preserves unrelated review items", () => {
+  const output = {
+    ...model,
+    experience: [],
+    skills: [{ group: "", items: ["Figma"] }],
+    sections: [{ kind: "Skills", title: "Skills", entries: [] }],
+    unplaced: [4, 5],
+  };
+  const input = sourcePages("Lan\nSummary\nUX designer.\nLanguages\nEnglish\nSkills\nFigma");
+  const { cv, pending } = parseAnalysis(JSON.stringify(output), input);
+  assert.equal(cv.Summary[0]?.values.Summary, "UX designer.");
+  assert.deepEqual(pending.map((line) => line.text), ["Languages", "English"]);
+
+  const sections = [...output.sections, { kind: "Education", title: "Education", entries: [] }];
+  const translated = parseAnalysis(
+    JSON.stringify({ ...output, sections, unplaced: [] }),
+    sourcePages("Lan\nSkills\nFigma\nSummary\nUX designer.\nHọc vấn\nState University"),
+  );
+  assert.deepEqual(translated.cv.layout.slice(0, 3).map((s) => s.id), ["Skills", "Summary", "Education"]);
+});
+
+test("an uncertain summary needs review and an absent summary stays hidden", () => {
+  const output = JSON.stringify({ ...model, unplaced: [] });
+  const uncertain = parseAnalysis(output, [["Lan", "Summary", "UX designer.", "Design Studio 2024"]]);
+  assert.equal(uncertain.cv.Summary[0]?.values.Summary, "");
+  assert.deepEqual(uncertain.pending.map((line) => line.text), ["UX designer.", "Design Studio 2024"]);
+  const absent = parseAnalysis(output, [["Lan", "Designer Apr 2024"]]);
+  assert.equal(absent.cv.layout.find((item) => item.id === "Summary")?.hidden, true);
+  assert.deepEqual(absent.pending, []);
+});
+
 test("an unlabeled summary keeps its body out of the heading and a real heading is preserved", () => {
   const opening = "Final-year student with a focus on product design.";
   const summary = `${opening} Available for internships.`;
