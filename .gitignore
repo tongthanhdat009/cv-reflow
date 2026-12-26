@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+!.env.example
+*.pdf
+!/backend/tests/fixtures/*.pdf
+coverage/
