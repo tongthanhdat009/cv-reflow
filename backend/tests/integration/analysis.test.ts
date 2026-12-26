@@ -191,6 +191,60 @@ test("a headline and fully placed education keep all their facts without duplica
   );
 });
 
+test("review omits the imported name, visible headings and complete education lines without citations", () => {
+  const source = sourcePages(
+    [
+      "Nguyễn Minh An",
+      "Work Experience",
+      "Designer Apr 2024",
+      "Education",
+      "Bachelor of Science in Computer Science Sep 2017 - May 2021",
+      "University of Science, Ho Chi Minh City",
+      "Skills",
+      "React",
+      "Projects",
+      "Shiftboard",
+      "Certifications",
+      "Meta Front-End Developer Professional Certificate",
+    ].join("\n"),
+  );
+  const output = {
+    ...model,
+    contact: { ...model.contact, name: "Nguyễn Minh An" },
+    experience: [{ ...model.experience[0], dateLine: 3 }],
+    education: [
+      {
+        school: "University of Science",
+        degree: "Bachelor of Science in Computer Science",
+        period: "Sep 2017 - May 2021",
+        description: "Ho Chi Minh City",
+        coveredLines: [],
+      },
+    ],
+    skills: [{ group: "", items: ["React"] }],
+    projects: [{ ...blankProject, name: "Shiftboard" }],
+    sections: [
+      ...model.sections,
+      {
+        kind: "Custom",
+        title: "Certifications",
+        entries: [{ ...blankEntry, title: "Meta Front-End Developer Professional Certificate" }],
+      },
+    ],
+    unplaced: [1, 2, 4, 5, 6, 7, 9, 11],
+  };
+  const { cv, pending } = parseAnalysis(JSON.stringify(output), source);
+  assert.deepEqual(pending.map((item) => item.text), []);
+  assert.equal(cv.Contact[0]?.values["Full name"], "Nguyễn Minh An");
+  assert.equal(cv.Education[0]?.values.Description, "Ho Chi Minh City");
+  assert.equal(cv.layout.filter((section) => !section.hidden).length, 5);
+
+  const extras = ["University of Science, Ho Chi Minh City | GPA 3.8", "Languages", "English"];
+  const withExtras = { ...output, unplaced: [...output.unplaced, 13, 14, 15] };
+  const review = parseAnalysis(JSON.stringify(withExtras), [source.flat().concat(extras)]);
+  assert.deepEqual(review.pending.map((item) => item.text), extras);
+});
+
 test("partial and empty mappings cannot hide pending text, and invalid coverage IDs fail", () => {
   const source = [["Lan", "Designer Apr 2024", "School | unclassified fragment", "More information"]];
   const school = { school: "School", degree: "", period: "", description: "", coveredLines: [] };
