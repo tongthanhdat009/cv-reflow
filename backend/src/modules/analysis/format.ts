@@ -1,0 +1,367 @@
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+
+const standardKinds = ["Summary", "Experience", "Education", "Skills", "Projects"] as const;
+const text = z
+  .string()
+  .trim()
+  .refine((value) => !value.includes("\0"));
+const lineNumber = z.number().int().nonnegative();
+const coveredLines = z.array(z.number().int().positive());
+const section = z.strictObject({
+  kind: z.enum([...standardKinds, "Custom"]),
+  title: text,
+  entries: z.array(
+    z.strictObject({ title: text, subtitle: text, period: text, link: text, description: text }),
+  ),
+});
+
+export const extracted = z.strictObject({
+  documentType: z.enum(["cv", "job_description", "other"]),
+  contact: z.strictObject({
+    name: text,
+    roleTitle: text,
+    roleLines: coveredLines,
+    email: text,
+    phone: text,
+    location: text,
+    website: text,
+    additionalDetails: text,
+  }),
+  summary: text,
+  experience: z.array(
+    z.strictObject({
+      role: text,
+      roleBeforeStart: z.boolean(),
+      company: text,
+      employerLine: lineNumber,
+      location: text,
+      start: text,
+      end: text,
+      description: text,
+      descriptionLines: coveredLines,
+      dateLine: lineNumber,
+    }),
+  ),
+  education: z.array(
+    z.strictObject({ school: text, degree: text, period: text, description: text, coveredLines }),
+  ),
+  skills: z.array(z.strictObject({ group: text, items: z.array(text) })),
+  projects: z.array(
+    z.strictObject({
+      name: text,
+      subtitle: text,
+      period: text,
+      link: text,
+      description: text,
+      descriptionLines: coveredLines,
+    }),
+  ),
+  sections: z.array(section),
+  unplaced: z.array(lineNumber),
+});
+
+export function sourcePages(content: string) {
+  return content
+    .replace(/\f$/, "")
+    .split("\f")
+    .map((page) =>
+      page
+        .normalize("NFC")
+        .split(/\r?\n/)
+        .map((line) => line.trim().replace(/\s+/g, " "))
+        .filter(Boolean),
+    );
+}
+
+export const analysisFiles = { schema: "cv-analysis-v10.json", instructions: "cv-analysis-v10.md" };
+
+export function promptFor(pages: string[][]) {
+  let id = 0;
+  return JSON.stringify(
+    pages.map((lines, index) => ({
+      page: index + 1,
+      lines: lines.map((line) => [++id, line]),
+    })),
+  );
+}
+
+export class AnalysisError extends Error {
+  readonly status: number;
+
+  constructor(status: number, code: string) {
+    super(code);
+    this.status = status;
+  }
+}
+
+function row(values: Record<string, string>) {
+  return { id: randomUUID(), values };
+}
+
+type Standard = (typeof standardKinds)[number];
+type Row = ReturnType<typeof row>;
+type LayoutItem =
+  | { id: Standard; title: string; hidden: boolean }
+  | { id: `custom:${string}`; title: string; hidden: boolean; rows: Row[] };
+
+function hasData(item: Row & { current?: boolean }) {
+  return item.current || Object.values(item.values).some(Boolean);
+}
+
+function buildLayout(sections: z.infer<typeof section>[], cv: Record<Standard, Row[]>) {
+  const layout: LayoutItem[] = [];
+  const remaining = new Set(standardKinds);
+  const titles = new Set(["contact"]);
+
+  function uniqueTitle(title: string, fallback: string) {
+    const base =
+      title
+        .replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ")
+        .trim()
+        .normalize("NFC") || fallback;
+    for (let index = 1; ; index++) {
+      const suffix = index === 1 ? "" : ` (${index})`;
+      const prefix = base
+        .slice(0, 60 - suffix.length)
+        .replace(/[\uD800-\uDBFF]$/, "")
+        .trimEnd();
+      const candidate = prefix + suffix;
+      const key = candidate.toLowerCase();
+      if (!titles.has(key)) {
+        titles.add(key);
+        return candidate;
+      }
+    }
+  }
+
+  function addStandard(id: Standard, title: string) {
+    if (!remaining.delete(id)) return;
+    layout.push({ id, title: uniqueTitle(title, id), hidden: !cv[id].some(hasData) });
+  }
+
+  if (cv.Summary.some(hasData) && !sections.some(({ kind }) => kind === "Summary")) {
+    addStandard("Summary", "Summary");
+  }
+  for (const { kind, title, entries } of sections) {
+    if (kind !== "Custom") {
+      const repeatsBody = kind === "Summary" && cv.Summary[0]?.values.Summary?.startsWith(title);
+      addStandard(kind, repeatsBody ? kind : title);
+      continue;
+    }
+    const rows = entries
+      .map(({ title, subtitle, period, link, description }) =>
+        row({
+          Title: title,
+          Subtitle: subtitle,
+          "Year or period": period,
+          Link: link,
+          Description: description,
+        }),
+      )
+      .filter(hasData);
+    layout.push({
+      id: `custom:${randomUUID()}`,
+      title: uniqueTitle(title, kind),
+      hidden: !rows.length,
+      rows,
+    });
+  }
+  for (const id of remaining) addStandard(id, id);
+  return layout;
+}
+
+function dateInLine(line: string, date: string, phone: string) {
+  if (!date) return false;
+  const index = line.indexOf(date);
+  if (index < 0 || index !== line.lastIndexOf(date)) return false;
+  if (/^\d{4}$/.test(date)) {
+    const digits = phone.replace(/\D/g, "");
+    if (digits.includes(date) && line.replace(/\D/g, "").includes(digits)) return false;
+    if (/(?:^|\D)\d{3}[.\s-]*$/.test(line.slice(0, index))) return false;
+  }
+  return !/[\p{L}\p{N}]/u.test(line.charAt(index - 1) + line.charAt(index + date.length));
+}
+
+function jobHeading(
+  job: z.infer<typeof extracted>["experience"][number],
+  beforeStart: string,
+  employer: string,
+  locations: string[],
+) {
+  const location = job.location || locations.find((value) => employer.endsWith(` ${value}`)) || "";
+  const separateEmployer = location && employer.endsWith(location);
+  const printedCompany = separateEmployer
+    ? employer
+        .slice(0, -location.length)
+        .trim()
+        .replace(/[,|·]$/, "")
+        .trim()
+    : "";
+  const adjacent = job.employerLine === job.dateLine + 1;
+  const company = (job.employerLine && job.location && printedCompany) || job.company;
+  const fallback = { role: job.role, company, location: job.location };
+  if (!beforeStart) return fallback;
+  const prefix = beforeStart.slice(0, -job.role.length).trimEnd();
+  if (prefix && beforeStart.endsWith(` ${job.role}`) && printedCompany.endsWith(` ${prefix}`)) {
+    if (adjacent || job.company === prefix)
+      return { role: beforeStart, company: printedCompany, location };
+  }
+  if (printedCompany && job.role && beforeStart.startsWith(`${job.role} `)) {
+    const qualifier = beforeStart.slice(job.role.length).replace(/^\s*[-—–]\s*/, "");
+    if (qualifier && job.company === `${qualifier} ${printedCompany}`) {
+      return { role: beforeStart, company: printedCompany, location };
+    }
+  }
+  return job.roleBeforeStart ? { ...fallback, role: beforeStart } : fallback;
+}
+
+function hasContent(data: z.infer<typeof extracted>) {
+  return (
+    data.summary.length > 0 ||
+    data.skills.some(({ items }) => items.some(Boolean)) ||
+    data.experience.some(
+      (job) => job.role || job.company || job.description || job.descriptionLines.length,
+    ) ||
+    data.education.some((study) => study.school || study.degree) ||
+    data.projects.some(
+      (project) => project.name || project.description || project.descriptionLines.length,
+    ) ||
+    data.sections.some(
+      ({ kind, entries }) =>
+        kind === "Custom" && entries.some((entry) => entry.title || entry.subtitle || entry.description),
+    )
+  );
+}
+
+export function parseAnalysis(output: string, pages: string[][]) {
+  const json = output.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, "$1");
+  const data = extracted.parse(JSON.parse(json));
+  if (data.documentType === "job_description") throw new AnalysisError(422, "job_description");
+  if (data.documentType === "other" || !hasContent(data)) throw new AnalysisError(422, "not_cv");
+  const lines = pages.flatMap((page, index) => page.map((text) => ({ page: index + 1, text })));
+  const source = (number: number) => {
+    const line = lines[number - 1];
+    if (!line) throw new Error("Invalid source reference");
+    if (line.text.includes("\0")) throw new Error("Invalid source text");
+    return line;
+  };
+  const { contact } = data;
+  const unresolved = new Set(data.unplaced);
+  function accountFor(ids: number[], populated: boolean) {
+    for (const id of ids) {
+      source(id);
+      if (populated) unresolved.delete(id);
+    }
+  }
+  function descriptionOf(item: { description: string; descriptionLines: number[]; link?: string }) {
+    const cited: string[] = [];
+    let previous = 0;
+    for (const id of new Set(item.descriptionLines)) {
+      if (item.link && previous && id === previous + 2) {
+        const gap = source(id - 1).text;
+        if (gap.endsWith(` ${item.link}`)) {
+          cited.push(gap);
+          unresolved.delete(id - 1);
+        }
+      }
+      cited.push(source(id).text);
+      unresolved.delete(id);
+      previous = id;
+    }
+    const extra = item.description.split(/\r?\n/).filter((line) => line && !cited.includes(line.trim()));
+    return [...extra, ...cited].join("\n");
+  }
+  accountFor(contact.roleLines, Boolean(contact.roleTitle));
+  const locations = data.experience.map(({ location }) => location).filter(Boolean);
+  const cv = {
+    Contact: [
+      row({
+        "Full name": contact.name,
+        "Role title": contact.roleTitle,
+        Email: contact.email,
+        Phone: contact.phone,
+        Location: contact.location,
+        Website: contact.website,
+        "Additional details": contact.additionalDetails,
+      }),
+    ],
+    Summary: [row({ Summary: data.summary })],
+    Experience: data.experience
+      .map((job) => {
+        const current = /^(present|current|nay|hiện tại)$/i.test(job.end);
+        const printed = job.dateLine ? source(job.dateLine) : undefined;
+        const beforeStart =
+          printed && dateInLine(printed.text, job.start, contact.phone)
+            ? printed.text.slice(0, printed.text.indexOf(job.start)).trim()
+            : "";
+        const employer = job.employerLine ? source(job.employerLine) : lines[job.dateLine];
+        const { role, company, location } = jobHeading(
+          job,
+          beforeStart,
+          employer?.text ?? "",
+          locations,
+        );
+        const result = row({
+          "Job title": role,
+          Company: company,
+          Location: location,
+          "Start date": job.start,
+          "End date": current ? "" : job.end,
+          Description: descriptionOf(job),
+        });
+        const match = job.end || job.start;
+        const date =
+          printed && [match, job.start].find((date) => dateInLine(printed.text, date, contact.phone));
+        return {
+          ...result,
+          current,
+          importedDate: Boolean(match),
+          source: printed && date ? { ...printed, match: date } : undefined,
+        };
+      })
+      .filter(hasData),
+    Education: data.education
+      .map(({ school, degree, period, description, coveredLines }) => {
+        const study = row({
+          School: school,
+          Degree: degree,
+          "Year or period": period,
+          Description: description,
+        });
+        accountFor(coveredLines, hasData(study));
+        return study;
+      })
+      .filter(hasData),
+    Skills: data.skills.flatMap(({ group, items }) =>
+      items.filter(Boolean).map((Skill) => row({ Skill, Group: group })),
+    ),
+    Projects: data.projects
+      .map((project) =>
+        row({
+          "Project name": project.name,
+          Subtitle: project.subtitle,
+          "Year or period": project.period,
+          Link: project.link,
+          Description: descriptionOf(project),
+        }),
+      )
+      .filter(hasData),
+  };
+  const projectHeadings = new Set(
+    data.projects
+      .filter(({ name }) => name)
+      .map(({ name, subtitle, period }) =>
+        [name, subtitle && `/ ${subtitle}`, period].filter(Boolean).join(" "),
+      ),
+  );
+  const pending = Array.from(unresolved, source)
+    .filter(({ text }) => !projectHeadings.has(text))
+    .map((line) => ({ id: randomUUID(), ...line }));
+  for (const [index, page] of pages.entries()) {
+    if (!page.length) pending.push({ id: randomUUID(), page: index + 1, text: "" });
+  }
+  return { cv: { ...cv, layout: buildLayout(data.sections, cv) }, pending, pages: pages.length };
+}
+
+export type Analysis = ReturnType<typeof parseAnalysis>;
