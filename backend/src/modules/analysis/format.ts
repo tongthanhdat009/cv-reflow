@@ -191,14 +191,13 @@ function repeatsPeriod(location: string, start: string, end: string) {
   return /^(-|–|—|to|đến)$/.test(separator);
 }
 
-function roleWithoutCompany(role: string, company: string) {
-  if (!company) return role;
+function roleFromInlineEmployer(candidate: string, company: string) {
+  if (!company) return "";
   const separator = /(?:[,|·–—]|\s-)$/;
-  const heading = role.replace(separator, "").trimEnd();
-  if (heading.slice(-company.length).toLowerCase() !== company.toLowerCase()) return role;
+  const heading = candidate.replace(separator, "").trimEnd();
+  if (heading.slice(-company.length).toLowerCase() !== company.toLowerCase()) return "";
   const prefix = heading.slice(0, -company.length).trimEnd();
-  if (!separator.test(prefix)) return role;
-  return prefix.slice(0, -1).trimEnd() || role;
+  return separator.test(prefix) ? prefix.slice(0, -1).trimEnd() : "";
 }
 
 function jobHeading(
@@ -429,7 +428,7 @@ export function parseAnalysis(output: string, pages: string[][]) {
           locations,
         );
         const result = row({
-          "Job title": roleWithoutCompany(role, company),
+          "Job title": roleFromInlineEmployer(role || beforeStart, company) || role,
           Company: company,
           Location: location,
           "Start date": job.start,
