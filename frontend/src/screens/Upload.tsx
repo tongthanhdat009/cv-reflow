@@ -232,6 +232,17 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
     if (e.dataTransfer.files.length) void onFiles.current(Array.from(e.dataTransfer.files));
   }
   const working = state.kind === "reading" || state.kind === "error";
+  const mobileSample = (
+    <Button
+      className="gap-1 text-sm font-semibold min-[540px]:hidden"
+      disabled={state.kind === "reading"}
+      id="sample"
+      onClick={() => void start()}
+    >
+      Try a sample CV
+      <ArrowUpRight size={16} />
+    </Button>
+  );
   return (
     <>
       <LandingHeader>
@@ -275,7 +286,7 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
           <div
             className={`${landingWidth} grid items-center justify-center gap-0 max-[900px]:max-w-[650px] min-[900px]:grid-cols-[49%_51%]`}
           >
-            <div className="relative z-1 min-w-0 pt-10 max-[900px]:text-center min-[540px]:pt-12 min-[900px]:pt-10 min-[900px]:pb-8">
+            <div className="relative z-1 min-w-0 pt-6 max-[900px]:text-center min-[540px]:pt-12 min-[900px]:pt-10 min-[900px]:pb-8">
               <h1
                 className="text-[clamp(2.375rem,12vw,4.75rem)] leading-[1.05] font-[640] tracking-[-.061em] text-[#0c3027] min-[900px]:text-[clamp(3.25rem,5.75vw,5.125rem)]"
                 id="heading"
@@ -290,9 +301,11 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
                   </span>
                 </em>
               </h1>
-              <p className="mt-4 mb-6 max-w-[490px] text-[1.025rem] leading-[1.55] tracking-[-.015em] text-[#405c51] max-[900px]:mx-auto min-[540px]:text-lg min-[900px]:mt-5 min-[900px]:mb-7 min-[1200px]:text-xl">
-                Upload a PDF, put your most relevant experience first and choose from{" "}
-                {templateIds.length} CV templates.
+              <p className="mt-3 mb-5 max-w-[490px] tracking-[-.015em] text-[#405c51] max-[540px]:text-balance max-[900px]:mx-auto min-[540px]:mt-4 min-[540px]:mb-6 min-[540px]:text-lg min-[540px]:leading-[1.55] min-[900px]:mt-5 min-[900px]:mb-7 min-[1200px]:text-xl">
+                Upload a PDF,{" "}
+                <span className="min-[540px]:hidden">reorder your experience</span>
+                <span className="max-[540px]:hidden">put your most relevant experience first</span>{" "}
+                and choose from {templateIds.length} CV templates.
               </p>
               <div
                 className={
@@ -411,22 +424,23 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-wrap items-center gap-3 max-[900px]:justify-center max-[480px]:[&>button]:w-full">
+                  <div className="grid grid-cols-2 items-center gap-2 min-[540px]:flex min-[540px]:flex-wrap min-[540px]:gap-3 max-[900px]:justify-center">
                     <Button
                       id="choose"
                       variant="primary"
-                      className="min-h-14 gap-2.5 rounded-[11px] bg-[#087654] px-6 font-semibold hover:bg-[#055d42] min-[1100px]:px-7 min-[1100px]:text-[1.0625rem]"
+                      className="col-span-full min-h-13 gap-2.5 rounded-[11px] bg-[#087654] px-6 font-semibold hover:bg-[#055d42] min-[540px]:min-h-14 min-[1100px]:px-7 min-[1100px]:text-[1.0625rem]"
                       onClick={choose}
                     >
                       <UploadIcon size={20} strokeWidth={2.1} />
                       Choose PDF
                     </Button>
                     <BrowseButton />
+                    {mobileSample}
                   </div>
                 )}
               </div>
               {state.kind !== "reading" && (
-                <p className="mt-3 max-w-[493px] text-[.8125rem] leading-relaxed tracking-[-.005em] text-[#486457] max-[900px]:mx-auto">
+                <p className="mt-1 max-w-[493px] text-[.8125rem] leading-relaxed tracking-[-.005em] text-[#486457] max-[900px]:mx-auto min-[540px]:mt-3">
                   <span className="max-[900px]:hidden">Or drop a file here · </span>Selectable text · PDF
                   up to 5 MB
                   <br />
@@ -440,15 +454,7 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
                   </button>
                 </p>
               )}
-              <Button
-                className="mt-1 gap-1.5 px-2 text-sm font-semibold min-[540px]:hidden"
-                disabled={state.kind === "reading"}
-                id="sample"
-                onClick={() => void start()}
-              >
-                Try a sample CV
-                <ArrowUpRight size={16} />
-              </Button>
+              {(working || hasDraft) && mobileSample}
             </div>
             <FeaturedTemplates
               disabled={state.kind === "reading"}
