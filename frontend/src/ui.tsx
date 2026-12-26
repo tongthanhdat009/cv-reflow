@@ -5,10 +5,12 @@ import {
   AlignLeft,
   BriefcaseBusiness,
   Check,
+  ChevronLeft,
   CircleHelp,
   FileText,
   Folder,
   GraduationCap,
+  KeyboardOff,
   Plus,
   Shapes,
   UserRound,
@@ -38,6 +40,22 @@ export function Button({
       )}
       {...props}
     />
+  );
+}
+
+export function HideKeyboard({ onHide }: { onHide?: () => void }) {
+  return (
+    <Button
+      aria-label="Hide keyboard"
+      title="Hide keyboard"
+      className="size-[44px] shrink-0 bg-[#e5f4eb]"
+      onClick={(event) => {
+        event.currentTarget.focus({ preventScroll: true });
+        onHide?.();
+      }}
+    >
+      <KeyboardOff size={19} />
+    </Button>
   );
 }
 
@@ -79,25 +97,38 @@ export function Header({
   return (
     <header className="shrink-0 border-b border-[#dce5df] bg-white">
       <div
-        className={`${dimensions} grid min-h-[93px] grid-cols-[1fr_auto] items-center @max-[17rem]/screen:py-1 @min-[59rem]/screen:min-h-[68px] @min-[59rem]/screen:grid-cols-[1fr_auto_1fr] @min-[59rem]/screen:[@media(max-height:820px)]:min-h-14`}
+        className={`${dimensions} grid min-h-13 grid-cols-[auto_1fr_auto] items-center max-[760px]:px-2 min-[960px]:min-h-[68px] min-[960px]:grid-cols-[1fr_auto_1fr] min-[960px]:[@media(max-height:820px)]:min-h-14`}
       >
         <a
           href="#upload"
           aria-label="CV Reflow home"
-          className="inline-flex min-h-11 items-center justify-self-start rounded-md motion-safe:transition-opacity hover:opacity-80"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center justify-self-start rounded-md motion-safe:transition-opacity hover:opacity-80"
         >
-          <Brand />
+          <img src="/cv-reflow-icon.svg" alt="" className="size-8 min-[760px]:hidden" />
+          <span className="max-[760px]:hidden"><Brand /></span>
         </a>
-        <nav
-          className="flex @max-[59rem]/screen:col-span-full @max-[59rem]/screen:row-start-2 @max-[59rem]/screen:gap-[5px] @max-[21rem]/screen:flex-wrap"
-          aria-label="CV progress"
-        >
+        <nav className="flex min-w-0 items-center gap-1 text-sm min-[760px]:ml-3 min-[960px]:hidden" aria-label="CV progress">
+          {step === "Edit" && (
+            <Button className="gap-1 text-[#476054] min-[375px]:mr-1 min-[375px]:px-1" onClick={() => go("Review")} aria-label="Review">
+              <ChevronLeft size={17} />
+              <span className="max-[375px]:hidden @max-[23rem]/screen:hidden">Review</span>
+            </Button>
+          )}
+          <span
+            aria-current="step"
+            className="mx-1 flex items-baseline gap-1.5 font-semibold text-[#103e32] min-[375px]:not-first:border-l min-[375px]:not-first:border-[#d6e3db] min-[375px]:not-first:pl-3"
+          >
+            {step}
+            <span className="text-xs font-medium text-[#52625d]">{index + 1}/{steps.length}</span>
+          </span>
+        </nav>
+        <nav className="hidden min-[960px]:flex" aria-label="CV progress">
           {steps.map((name, i) => {
             const active = i === index;
             return (
               <div
                 key={name}
-                className="flex items-center text-sm tracking-[-0.015em] whitespace-nowrap text-[#52625d] @max-[22rem]/screen:text-xs @max-[17rem]/screen:basis-[45%] @max-[59rem]/screen:flex-1 @max-[59rem]/screen:justify-center @max-[59rem]/screen:border-b-2 @max-[59rem]/screen:border-[#e2e9e4] @max-[59rem]/screen:aria-[current=step]:border-[#095943]"
+                className="flex items-center text-sm tracking-[-0.015em] whitespace-nowrap text-[#52625d]"
                 aria-current={active ? "step" : undefined}
               >
                 {i < index ? (
@@ -236,7 +267,7 @@ const answers: [string, string, string][] = [
   [
     "edit-sections",
     "How do I add a section?",
-    "In Edit, choose Manage sections. Add a custom section or start with a suggestion, then fill in the entries. You can also rename, hide and reorder sections there.",
+    "In Edit, choose Manage sections. On mobile, open Fields and tap the current section name to find it. Add a custom section or start with a suggestion, then fill in the entries. You can also rename, hide and reorder sections there.",
   ],
   [
     "change-template",

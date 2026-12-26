@@ -1,9 +1,10 @@
 import { closeHistory } from "prosemirror-history";
-import type { Command, EditorState } from "prosemirror-state";
+import { Selection, type Command, type EditorState } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
 import {
   type CSSProperties,
   type Ref,
+  useCallback,
   useEffectEvent,
   useImperativeHandle,
   useLayoutEffect,
@@ -43,7 +44,7 @@ function pageStyle({ cv, template }: Draft) {
     `rgb(${[red, green, blue].map((channel) => Math.round(channel * 255)).join(",")})`;
   return {
     fontFamily: face(body),
-    fontSize: `${bodySize}pt`,
+    "--paper-size": `${bodySize}pt`,
     lineHeight: lineHeightRatio(settings.spacing),
     color: color(ink),
     "--accent": color(accent),
@@ -68,21 +69,25 @@ function pageStyle({ cv, template }: Draft) {
   } as CSSProperties;
 }
 
-function jumpTo(view: EditorView, target: Target, focus: boolean, restore = false) {
-  const { selection, sectionPosition } = paperSelection(view.state.doc, target);
-  if (selection) {
-    view.dispatch(view.state.tr.setSelection(selection));
-    if (focus) view.focus();
-  }
-  const node = view.nodeDOM(
-    (focus || restore) && selection ? selection.from - 2 : (sectionPosition ?? 0),
-  );
-  if (node instanceof HTMLElement)
-    node.scrollIntoView({ block: focus || restore ? "nearest" : "start" });
+function openPaper(draft: Draft, previous?: EditorState, start?: Target) {
+  const state = resumePaper(previous, paperState(draft.cv, start, draft.template));
+  const target = start ?? draft.position;
+  const current = paperTarget(state.doc, state.selection.head);
+  if (
+    !start &&
+    current?.section === target.section &&
+    current.id === target.id &&
+    current.field === target.field
+  )
+    return state;
+  const { selection, detailPosition, sectionPosition } = paperSelection(state.doc, target);
+  const cursor = selection ?? Selection.near(state.doc.resolve(detailPosition ?? sectionPosition ?? 0));
+  return state.apply(state.tr.setSelection(cursor));
 }
 
 export function WriteDocument({
   draft,
+  keyboardOpen,
   update,
   select,
   ref,
@@ -90,6 +95,7 @@ export function WriteDocument({
   previous,
   remember,
 }: Pick<Workspace, "draft" | "update"> & {
+  keyboardOpen: boolean;
   ref: Ref<PaperControls>;
   previous?: EditorState;
   remember: (state: EditorState) => void;
@@ -98,12 +104,10 @@ export function WriteDocument({
 }) {
   const mount = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
-  const [state, setState] = useState(() => {
-    const fresh = paperState(draft.cv, start, draft.template);
-    return resumePaper(previous, fresh);
-  });
+  const anchor = useRef<HTMLElement | "caret" | null>(null);
+  const [state, setState] = useState(() => openPaper(draft, previous, start));
   const [notice, setNotice] = useState("");
-  const initial = useEffectEvent(() => ({ state, start, position: draft.position, previous }));
+  const initial = useEffectEvent(() => ({ state, start, position: start ?? draft.position }));
   const open = useEffectEvent(select);
   const publish = useEffectEvent((previous: typeof state, next: typeof state) => {
     const target = paperTarget(next.doc, next.selection.head);
@@ -113,32 +117,54 @@ export function WriteDocument({
       update({ cv: writePaper(draft.cv, previous.doc, next.doc), position: target ?? position });
     } else if (moved) update({ position: target });
   });
+  const revealCaret = useCallback(() => {
+    const editor = view.current;
+    const scroller = mount.current?.parentElement;
+    if (!editor || !scroller) return;
+    if (!editor.hasFocus() && anchor.current !== "caret") {
+      anchor.current?.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    const caret = editor.coordsAtPos(editor.state.selection.head);
+    const bounds = scroller.getBoundingClientRect();
+    if (caret.top < bounds.top + 16 || caret.bottom > bounds.bottom - 16) {
+      scroller.scrollTop += (caret.top + caret.bottom - bounds.top - bounds.bottom) / 2;
+    }
+  }, []);
   useImperativeHandle(
     ref,
     () => ({
       jump(target, focus) {
-        if (view.current) jumpTo(view.current, target, focus);
-      },
-      revealCaret() {
         const editor = view.current;
-        const scroller = mount.current?.parentElement;
-        if (!editor?.hasFocus() || !scroller) return;
-        const caret = editor.coordsAtPos(editor.state.selection.head);
-        const bounds = scroller.getBoundingClientRect();
-        if (caret.top < bounds.top + 16 || caret.bottom > bounds.bottom - 16) {
-          scroller.scrollTop += (caret.top + caret.bottom - bounds.top - bounds.bottom) / 2;
+        if (!editor) return;
+        const { selection, sectionPosition } = paperSelection(editor.state.doc, target);
+        if (selection) {
+          editor.dispatch(editor.state.tr.setSelection(selection));
+          if (focus) editor.focus();
         }
+        const field = selection && editor.nodeDOM(selection.from - 2);
+        anchor.current = field instanceof HTMLElement ? field : null;
+        const node = focus ? field : editor.nodeDOM(sectionPosition ?? 0);
+        if (node instanceof HTMLElement) node.scrollIntoView({ block: focus ? "nearest" : "start" });
       },
+      revealCaret,
       font(font) {
         const editor = view.current;
         if (editor) editor.dispatch(closeHistory(editor.state.tr).setDocAttribute("font", font ?? null));
       },
     }),
-    [],
+    [revealCaret],
   );
   useLayoutEffect(() => {
+    const scroller = mount.current?.parentElement;
+    if (!scroller) return;
+    const observer = new ResizeObserver(revealCaret);
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [revealCaret]);
+  useLayoutEffect(() => {
     if (!mount.current) return;
-    const { state, start, position, previous } = initial();
+    const { state, start, position } = initial();
     const editor = new EditorView(mount.current, {
       state,
       clipboardParser,
@@ -179,25 +205,29 @@ export function WriteDocument({
         }
         setNotice("");
         const next = previous.apply(tr);
+        if (tr.docChanged || !next.selection.eq(previous.selection)) anchor.current = "caret";
         editor.updateState(next);
         setState(next);
         publish(previous, next);
       },
     });
     view.current = editor;
-    const current = paperTarget(state.doc, state.selection.head);
-    if (start) {
-      jumpTo(editor, start, true, true);
-    } else if (
-      previous &&
-      (!state.selection.empty || (current?.id === position.id && current.field === position.field))
-    ) {
-      if (!state.selection.empty) editor.focus();
-      editor.domAtPos(state.selection.head).node.parentElement?.scrollIntoView({ block: "nearest" });
-    } else if (position.section !== "Contact") {
-      jumpTo(editor, position, false, true);
+    const { selection, detailPosition, sectionPosition } = paperSelection(state.doc, position);
+    const node = selection
+      ? editor.domAtPos(state.selection.head).node.parentElement
+      : editor.nodeDOM(detailPosition ?? sectionPosition ?? 0);
+    if (start || !state.selection.empty) editor.focus();
+    if (node instanceof HTMLElement) {
+      anchor.current = node;
+      node.scrollIntoView({ block: "nearest" });
+      if (document.fonts.status === "loading") {
+        void document.fonts.ready.then(() => {
+          if (anchor.current === node) node.scrollIntoView({ block: "nearest" });
+        });
+      }
     }
     return () => {
+      anchor.current = null;
       remember(editor.state);
       editor.destroy();
       view.current = null;
@@ -219,21 +249,34 @@ export function WriteDocument({
     if (focus === "editor") editor.focus();
     command(editor.state, editor.dispatch, editor);
   }
+  function releaseAnchor() {
+    anchor.current = null;
+  }
   return (
     <div className="flex min-h-0 min-w-0 flex-col bg-[#edf2ef]">
-      <FormattingToolbar state={state} run={run} headerAlign={styles[draft.template].header.align} />
+      <FormattingToolbar
+        state={state}
+        run={run}
+        keyboardOpen={keyboardOpen}
+        headerAlign={styles[draft.template].header.align}
+      />
       {notice && (
         <p role="status" className="bg-[#fff5d9] px-4 py-2 text-center text-sm text-[#74470b]">
           {notice}
         </p>
       )}
-      <div className={`${studioScroll} flex-1 scroll-py-6 p-2 min-[560px]:p-6`}>
+      <section
+        aria-label="Document workspace"
+        onWheel={releaseAnchor}
+        onTouchMove={releaseAnchor}
+        className={`${studioScroll} flex-1 scroll-py-6 p-2 min-[560px]:px-6 min-[960px]:py-6`}
+      >
         <div
           style={pageStyle(draft)}
           ref={mount}
-          className="mx-auto min-h-full w-full max-w-[210mm] rounded-[3px] bg-white px-(--gutter) pb-6 shadow-[0_2px_14px_#213b3014,0_0_0_1px_#1838290d] [--gutter:1rem] [font-synthesis:style] [font-variant-ligatures:none] min-[560px]:pb-(--margin) min-[560px]:[--gutter:var(--margin)]"
+          className="mx-auto min-h-full w-full max-w-[210mm] rounded-[3px] bg-white px-(--gutter) pb-6 shadow-[0_2px_14px_#213b3014,0_0_0_1px_#1838290d] [--gutter:1rem] [font-size:var(--paper-size)] [font-synthesis:style] [font-variant-ligatures:none] max-[960px]:[font-size:max(16px,var(--paper-size))] min-[560px]:pb-(--margin) min-[560px]:[--gutter:var(--margin)]"
         />
-      </div>
+      </section>
     </div>
   );
 }

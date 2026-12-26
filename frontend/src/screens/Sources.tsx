@@ -159,7 +159,7 @@ export function Sources({
       return;
     }
     requestAnimationFrame(() => {
-      const actions = document.querySelectorAll<HTMLButtonElement>("#review-next, [data-next-action]");
+      const actions = document.querySelectorAll<HTMLButtonElement>("[data-next-action]");
       const next = Array.from(actions).find(
         (button) => !button.disabled && button.getClientRects().length,
       );

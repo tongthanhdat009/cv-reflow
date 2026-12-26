@@ -198,16 +198,20 @@ export function resumePaper(previous: EditorState | undefined, fresh: EditorStat
 
 export function paperSelection(doc: Node, target: Target) {
   let fieldPosition: number | undefined;
+  let detailPosition: number | undefined;
   let sectionPosition: number | undefined;
+  const detailField = target.field === "End date" ? "Start date" : target.field;
   doc.forEach((node, pos) => {
     const block: Target = node.attrs.target;
     if (block.section !== target.section) return;
     sectionPosition ??= pos;
-    if (node.type === schema.nodes.field && block.id === target.id && block.field === target.field)
-      fieldPosition = pos + 2;
+    if (block.id !== target.id) return;
+    if (node.type === schema.nodes.field && block.field === target.field) fieldPosition = pos + 2;
+    if (node.type === schema.nodes.detail && block.field === detailField) detailPosition = pos;
   });
   return {
     selection: fieldPosition === undefined ? undefined : TextSelection.create(doc, fieldPosition),
+    detailPosition,
     sectionPosition,
   };
 }

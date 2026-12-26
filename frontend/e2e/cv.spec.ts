@@ -43,7 +43,27 @@ async function openSampleDate(page: Page) {
   await page.getByRole("button", { name: "Check date" }).click();
 }
 
-test("upload, review, edit, restore and download a Vietnamese CV", async ({ page }) => {
+function sectionTrigger(root: Page | Locator) {
+  return root.getByRole("button", { name: /^Choose section/ });
+}
+
+async function expectNoSectionControls(page: Page) {
+  await expect(page.getByRole("navigation", { name: "CV sections" })).toBeHidden();
+  await expect(sectionTrigger(page)).toBeHidden();
+  await expect(page.getByRole("button", { name: "Manage sections" })).toBeHidden();
+}
+
+async function setMobileKeyboard(page: Page, open: boolean) {
+  await page.evaluate((open) => {
+    const viewport = window.visualViewport;
+    if (!viewport) throw new Error("Visual viewport required");
+    if (open) Object.defineProperty(viewport, "height", { configurable: true, value: 360 });
+    else Reflect.deleteProperty(viewport, "height");
+    viewport.dispatchEvent(new Event("resize"));
+  }, open);
+}
+
+test("upload, review, edit, restore and download a Vietnamese CV", async ({ page, isMobile }) => {
   const file = resolve("../backend/tests/fixtures/student-vi.pdf");
   const pdf = await readFile(file);
   const button = (name: string) => page.getByRole("button", { name, exact: true });
@@ -84,22 +104,24 @@ test("upload, review, edit, restore and download a Vietnamese CV", async ({ page
   await page.keyboard.press("Enter");
   const editor = page.getByRole("textbox", { name: "CV document" });
   await expect(editor).toContainText("Nguyễn Minh An");
-  const sections = page.getByRole("navigation", { name: "CV sections" });
-  await expect(sections.getByRole("button", { name: /^Tóm tắt/ })).toBeInViewport();
-  await expect(sections.getByRole("button", { name: /^Học vấn/ })).toBeInViewport();
-  await expect(sections.getByRole("button", { name: /^Experience/ })).toHaveCount(0);
+  const nav = page.getByRole("navigation", { name: "CV sections" });
+  if (isMobile) await expectNoSectionControls(page);
+  else await expect(nav).toBeVisible();
   await checkScreen(page, "Write");
   await tabTo(page, button("Fields"));
   await page.keyboard.press("Enter");
   const fullName = page.getByRole("textbox", { name: "Full name" });
   await expect(fullName).toBeFocused();
   const sectionEditor = page.getByRole("region", { name: "Section editor" });
-  const navBox = await sections.boundingBox();
-  const editorBox = await sectionEditor.boundingBox();
-  if (!navBox || !editorBox) throw new Error("Section list and editor must both be visible");
-  if (test.info().project.use.isMobile) {
-    expect(navBox.y + navBox.height).toBeLessThanOrEqual(editorBox.y);
+  if (isMobile) {
+    await expect(nav).toBeHidden();
+    await expect(sectionTrigger(sectionEditor.getByRole("heading"))).toBeInViewport();
+    await expect(button("Manage sections")).toBeHidden();
   } else {
+    await expect(sectionTrigger(page)).toBeHidden();
+    const navBox = await nav.boundingBox();
+    const editorBox = await sectionEditor.boundingBox();
+    if (!navBox || !editorBox) throw new Error("Section list and editor must both be visible");
     expect(navBox.x + navBox.width).toBeLessThanOrEqual(editorBox.x);
   }
   await page.keyboard.press("Tab");
@@ -108,9 +130,18 @@ test("upload, review, edit, restore and download a Vietnamese CV", async ({ page
   await page.keyboard.insertText("Kỹ sư phần mềm");
   await page.keyboard.press("Tab");
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
-  if (!test.info().project.use.isMobile)
-    await expect(button("Choose a field on page 1")).toBeEnabled();
+  if (!isMobile) await expect(button("Choose a field on page 1")).toBeEnabled();
   await checkScreen(page, "Fields");
+  const sections = isMobile ? page.getByRole("dialog", { name: "CV sections" }) : nav;
+  if (isMobile) await sectionTrigger(page).tap();
+  await expect(sections.getByRole("button", { name: /^Tóm tắt/ })).toBeInViewport();
+  await expect(sections.getByRole("button", { name: /^Học vấn/ })).toBeInViewport();
+  await expect(sections.getByRole("button", { name: /^Experience/ })).toHaveCount(0);
+  if (isMobile) {
+    await page.keyboard.press("Escape");
+    await expect(sections).toBeHidden();
+    await expect(sectionTrigger(page)).toBeFocused();
+  }
   await page.reload();
   await expect(editor).toContainText("Kỹ sư phần mềm");
   await page.getByRole("link", { name: "CV Reflow home" }).click();
@@ -143,20 +174,42 @@ test("upload, review, edit, restore and download a Vietnamese CV", async ({ page
   }
 });
 
-test("reach editor controls and return from dialogs by keyboard", async ({ page }) => {
+test("reach editor controls and return from dialogs by keyboard", async ({ page, isMobile }) => {
   const button = (name: string) => page.getByRole("button", { name, exact: true });
+  if (isMobile) await page.setViewportSize({ width: 360, height: 640 });
   await page.goto("/");
   await openSampleDate(page);
-  await button("Write").click();
   const editor = page.getByRole("textbox", { name: "CV document" });
-  await expect(editor).toBeVisible();
-  await tabTo(page, button("Manage sections"));
+  const picker = page.getByRole("dialog", { name: "CV sections" });
+  if (isMobile) {
+    await tabTo(page, sectionTrigger(page));
+    await page.keyboard.press("Enter");
+    await expect(picker).toBeVisible();
+    await checkScreen(page, "CV sections");
+    await tabTo(page, picker.getByRole("button", { name: "Manage sections" }));
+  } else {
+    await button("Write").click();
+    await expect(editor).toBeVisible();
+    await tabTo(page, button("Manage sections"));
+  }
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog", { name: "Manage sections" })).toBeVisible();
+  await expect(picker).toBeHidden();
   await checkScreen(page, "Sections");
   await page.keyboard.press("Escape");
-  await expect(button("Manage sections")).toBeFocused();
-  if (test.info().project.use.isMobile) {
+  await expect(isMobile ? sectionTrigger(page) : button("Manage sections")).toBeFocused();
+  if (isMobile) {
+    await page.keyboard.press("Enter");
+    await picker.getByRole("button", { name: "Summary" }).tap();
+    await expect(button("Edit Summary in document")).toBeFocused();
+    await button("Write").tap();
+    await expect(editor.getByText(/Product designer working/)).toBeInViewport();
+    const workspace = page.getByRole("region", { name: "Document workspace" });
+    await expect.poll(async () => (await workspace.boundingBox())?.height).toBeGreaterThan(640 / 2);
+    const more = button("More formatting");
+    await tabTo(page, more);
+    await page.keyboard.press("Enter");
+    await expect(more).toHaveAttribute("aria-expanded", "true");
     const alignment = page.getByRole("combobox", { name: "Text alignment" });
     await tabTo(page, alignment);
     await page.keyboard.press("ArrowDown");
@@ -170,6 +223,9 @@ test("reach editor controls and return from dialogs by keyboard", async ({ page 
     await expect(alignment).toHaveValue("mixed");
     await alignment.selectOption("left");
     await expect(alignment).toHaveValue("left");
+    await alignment.press("Escape");
+    await expect(more).toBeFocused();
+    await expect(alignment).toBeHidden();
     await editor.focus();
     await page.keyboard.press("Control+Home");
   }
@@ -177,23 +233,153 @@ test("reach editor controls and return from dialogs by keyboard", async ({ page 
   await page.keyboard.press("Space");
   await expect(editor).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(button("Edit contact details")).toBeFocused();
+  await expect(page.getByRole("button", { name: /^Edit contact details/ })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("textbox", { name: "Email", exact: true })).toBeFocused();
-  if (test.info().project.use.isMobile) {
-    const sections = page.getByRole("navigation", { name: "CV sections" });
-    const experience = sections.getByRole("button", { name: /^Experience/ });
-    await sections.getByRole("button", { name: "Summary" }).focus();
+  if (isMobile) {
+    await sectionTrigger(page).tap();
+    const experience = picker.getByRole("button", { name: /^Experience/ });
+    await tabTo(page, picker.getByRole("button", { name: "Summary" }));
     await page.keyboard.press("Tab");
     await expect(experience).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(experience).toHaveAttribute("aria-pressed", "true");
+    await expect(picker).toBeHidden();
     await expect(button("Edit Job title in document")).toBeFocused();
-    const education = sections.getByRole("button", { name: /^Education/ });
-    await education.tap();
-    await expect(education).toHaveAttribute("aria-pressed", "true");
+    await sectionTrigger(page).tap();
+    await expect(experience).toHaveAttribute("aria-pressed", "true");
+    await picker.getByRole("button", { name: /^Education/ }).tap();
+    await expect(picker).toBeHidden();
     await expect(button("Edit School in document")).toBeFocused();
+    await expect(sectionTrigger(page)).toHaveText("Education");
   }
+});
+
+test("manage sections from the Fields heading without losing entries", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Mobile section picker");
+  await page.setViewportSize({ width: 452, height: 840 });
+  await page.goto("/");
+  await openSampleDate(page);
+  const trigger = sectionTrigger(page);
+  const picker = page.getByRole("dialog", { name: "CV sections" });
+  const manager = page.getByRole("dialog", { name: "Manage sections" });
+  const action = (name: string) => manager.getByRole("button", { name, exact: true });
+  const manage = () => picker.getByRole("button", { name: "Manage sections" }).tap();
+  const title = page.getByRole("textbox", { name: "Title", exact: true });
+
+  await setMobileKeyboard(page, true);
+  await page.getByRole("button", { name: "Hide keyboard" }).tap();
+  await setMobileKeyboard(page, false);
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press("Enter");
+  await manage();
+  await action("Add Certifications").tap();
+  await action("Apply").tap();
+  await expect(trigger).toHaveText("Certifications");
+  await expect(title).toBeFocused();
+  await title.fill("Aptis ESOL General");
+
+  await trigger.tap();
+  await manage();
+  await action("Move Certifications up").tap();
+  await manager.getByRole("textbox", { name: "Section name · Certifications" }).fill("Certificates");
+  await action("Apply").tap();
+  await expect(trigger).toHaveText("Certificates");
+  await trigger.tap();
+  await expect(picker.getByRole("button")).toContainText(["Certificates", "Projects"]);
+  await manage();
+  await action("Hide Certificates").tap();
+  await action("Apply").tap();
+  await expect(trigger).toHaveText("Contact");
+  await trigger.tap();
+  await expect(picker.getByRole("button", { name: "Certificates" })).toHaveCount(0);
+  await manage();
+  await action("Show Certificates").tap();
+  await action("Apply").tap();
+  await trigger.tap();
+  await picker.getByRole("button", { name: "Certificates" }).tap();
+  await expect(title).toHaveValue("Aptis ESOL General");
+
+  await trigger.tap();
+  await expect(picker).toBeVisible();
+  await page.setViewportSize({ width: 1024, height: 840 });
+  await expect(picker).toBeHidden();
+  const nav = page.getByRole("navigation", { name: "CV sections" });
+  await expect(nav.getByRole("button", { name: /^Certificates/ })).toBeFocused();
+});
+
+test("keep the selected project visible and preview reachable with formatting open", async ({ page, isMobile }) => {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  await openSampleDate(page);
+  await page.getByRole("textbox", { name: "End date", exact: true }).fill("May 2024");
+  const sections = page.getByRole(isMobile ? "dialog" : "navigation", { name: "CV sections" });
+  const editor = page.getByRole("textbox", { name: "CV document" });
+  if (isMobile) {
+    await button("Write").tap();
+    await expect(editor).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.getByRole("button", { name: /^Edit dates.*May 2024/ })).toBeInViewport({ ratio: 1 });
+    const summary = editor.getByText(/^Product designer working/);
+    await summary.dblclick({ position: { x: 20, y: 10 } });
+    await button("Bold").tap();
+    await expect(editor.locator("strong").filter({ hasText: "Product" })).toBeVisible();
+    await button("Fields").tap();
+    await sectionTrigger(page).tap();
+  }
+  await sections.getByRole("button", { name: /^Projects/ }).click();
+  const project = page.getByRole("textbox", { name: "Project name", exact: true });
+  await expect(project).toBeFocused();
+  const name = "Transit map";
+  await project.fill(name);
+  await button("Write").click();
+  await expect(editor).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const title = editor.getByText(name, { exact: true });
+  await expect(title).toBeInViewport({ ratio: 1 });
+  if (isMobile) {
+    await button("More formatting").tap();
+    await expect(title).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 667, height: 375 });
+    await expect(button("More formatting")).toHaveAttribute("aria-expanded", "true");
+    const workspace = page.getByRole("region", { name: "Document workspace" });
+    await expect.poll(async () => (await workspace.boundingBox())?.height).toBeGreaterThan(150);
+    await expect(title).toBeInViewport({ ratio: 1 });
+    await editor.focus();
+    await page.keyboard.insertText("New ");
+    await expect(editor.getByText("New Transit map")).toBeVisible();
+    await expect(editor).toContainText("Product designer working");
+    for (const tab of ["Write", "Fields", "Page", "Layout"]) await button(tab).tap({ trial: true });
+    await button("Preview PDF").tap();
+  } else {
+    await button("Preview PDF").click();
+  }
+  await expect(button("Download PDF")).toBeEnabled();
+  await expect(button("Download PDF")).toBeInViewport({ ratio: 1 });
+});
+
+test("keep a direct edit visible after dismissing the keyboard and rotating", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Touch keyboard on mobile");
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  await openSampleDate(page);
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("Write").tap();
+  await page.addStyleTag({ content: "html { font-size: 20px }" });
+  await expect(button("More formatting")).toBeInViewport({ ratio: 1 });
+  await button("More formatting").tap();
+  await expect(page.getByRole("combobox", { name: "Selected text font" })).toBeVisible();
+  await button("More formatting").tap();
+  const editor = page.getByRole("textbox", { name: "CV document" });
+  await editor.getByText(/^Mapped accessible/).dblclick({ position: { x: 20, y: 10 } });
+  await setMobileKeyboard(page, true);
+  await expect(button("Hide keyboard")).toBeInViewport({ ratio: 1 });
+  await page.keyboard.insertText("Reviewed");
+  await button("Hide keyboard").tap();
+  await setMobileKeyboard(page, false);
+  await expect(editor).not.toBeFocused();
+  await page.setViewportSize({ width: 640, height: 360 });
+  await expect(editor.getByText(/^Reviewed accessible/)).toBeInViewport({ ratio: 1 });
 });
 
 test("navigate templates and the date picker by keyboard", async ({ page }) => {
@@ -228,7 +414,11 @@ test("navigate templates and the date picker by keyboard", async ({ page }) => {
   await expect(button("Preview PDF")).toBeEnabled();
   await button("Layout").click();
   await checkScreen(page, "Layout");
-  if (test.info().project.use.isMobile) await button("Page").click();
+  if (test.info().project.use.isMobile) {
+    await expectNoSectionControls(page);
+    await button("Page").click();
+    await expectNoSectionControls(page);
+  }
   const sheet = button("Choose a field on page 1");
   await expect(sheet).toBeEnabled();
   await sheet.press("Enter");

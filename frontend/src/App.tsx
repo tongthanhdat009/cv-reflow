@@ -32,7 +32,6 @@ export function App() {
   const [selectedItem, setSelectedItem] = useState<string>();
   const [selection, setSelection] = useState<PdfSelection | null>(null);
   const file = useRef<HTMLInputElement>(null);
-  const [keyboard, setKeyboard] = useState(false);
   const [compactEdit, setCompactEdit] = useState(false);
   const [paper, setPaper] = useState<{ id: string; state: EditorState }>();
   const draftId = draft?.id;
@@ -108,8 +107,7 @@ export function App() {
     function resize() {
       const height = viewport?.height ?? window.innerHeight;
       document.documentElement.style.setProperty("--vh", `${height}px`);
-      setKeyboard(height < 480);
-      setCompactEdit(height < 600 && window.innerHeight - height > 100);
+      setCompactEdit(window.innerWidth < 960 && window.innerHeight - height > 100 && viewport?.scale === 1);
     }
     resize();
     viewport?.addEventListener("resize", resize);
@@ -150,7 +148,7 @@ export function App() {
       )}
     </span>
   );
-  const fixedActions = step === "Edit" || (!keyboard && step === "Export");
+  const fixedActions = step === "Edit" || step === "Export";
   const studio = step === "Review" || step === "Edit";
   return (
     <div
@@ -236,7 +234,6 @@ export function App() {
             target={target}
             sourceId={sourceId}
             finish={() => setSourceId(undefined)}
-            back={() => go("Review")}
             next={() => go("Export")}
           />
         ) : (

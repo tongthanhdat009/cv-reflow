@@ -235,7 +235,7 @@ export function Input({ row, field, change, select, issues, onEnter, showErrors,
             {...common}
             type="text"
             placeholder={isDate && !disabled ? "MMM YYYY" : undefined}
-            className={`${control} min-h-[46px] py-2.5 ${isDate && !disabled ? "pr-11 min-[760px]:pr-11" : ""}`}
+            className={`${control} min-h-[46px] py-2.5 ${isDate && !disabled ? "pr-11 @max-[20rem]:pl-2 @max-[20rem]:placeholder:text-sm" : ""}`}
             autoComplete="off"
             inputMode={field === "Email" ? "email" : field === "Phone" ? "tel" : "text"}
             onFocus={(event) => {
