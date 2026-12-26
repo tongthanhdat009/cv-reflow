@@ -300,6 +300,27 @@ test("inline employers appear once while job titles keep their qualifiers", () =
   );
 });
 
+test("a missing job title is recovered only from a matching inline employer", () => {
+  const job = {
+    ...model.experience[0],
+    role: "",
+    roleBeforeStart: false,
+    company: "Lotus Studio",
+    start: "Apr 2024",
+    end: "",
+  };
+  const experience = [job, { ...job, dateLine: 3 }];
+  const lines = ["Lan", "Developer | Lotus Studio | Apr 2024", "Lotus Studio | Apr 2024"];
+  const { cv } = parseAnalysis(JSON.stringify({ ...model, experience, unplaced: [] }), [lines]);
+  assert.deepEqual(
+    cv.Experience.map(({ values }) => [values["Job title"], values.Company]),
+    [
+      ["Developer", "Lotus Studio"],
+      ["", "Lotus Studio"],
+    ],
+  );
+});
+
 test("an employment qualifier stays with the dated title and a cited project link keeps its line", () => {
   const job = {
     ...model.experience[0],
