@@ -32,8 +32,9 @@ function Navigation({ close }: { close?: () => void }) {
       key={id}
       className="justify-start px-2 text-[0.9375rem] font-medium text-[#233d35] hover:bg-transparent hover:text-[#087654] hover:underline hover:underline-offset-4"
       onClick={() => {
-        close?.();
-        scrollToSection(id);
+        if (!close) return scrollToSection(id);
+        close();
+        requestAnimationFrame(() => scrollToSection(id));
       }}
     >
       {title}
@@ -311,8 +312,7 @@ export function LandingFooter({
 export function BrowseButton() {
   return (
     <Button
-      variant="secondary"
-      className="min-h-14 gap-2.5 rounded-[11px] border-[#b6c9be] bg-white/60 px-5 font-semibold text-[#15392f] hover:border-[#7a9c89] hover:bg-white min-[1080px]:px-6"
+      className="gap-1 rounded-[11px] border-[#b6c9be] font-semibold hover:border-[#7a9c89] hover:bg-white max-[540px]:text-sm min-[540px]:min-h-14 min-[540px]:gap-2.5 min-[540px]:border min-[540px]:bg-white/60 min-[540px]:px-5 min-[540px]:py-2 min-[540px]:text-[#15392f] min-[1080px]:px-6"
       onClick={() => scrollToSection("templates")}
     >
       Browse templates <ArrowDown size={18} />

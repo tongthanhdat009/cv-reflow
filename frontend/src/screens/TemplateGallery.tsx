@@ -35,7 +35,7 @@ function TemplateSheet({ id }: { id: TemplateId }) {
   const label = zoomed ? "Fit template to screen" : "Zoom in on template";
   return (
     <div className={`@container relative min-w-0 rounded-xl p-3 min-[760px]:p-6 ${template.background}`}>
-      <div className="h-[min(141.51cqw,max(290px,calc(var(--vh)-192px)))] overflow-auto rounded-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#087654]">
+      <div className="h-[min(141.51cqw,max(220px,calc(var(--vh)-360px)))] overflow-auto rounded-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#087654] min-[760px]:h-[min(141.51cqw,max(290px,calc(var(--vh)-192px)))]">
         <button
           type="button"
           className={`mx-auto block focus-visible:outline-none! ${zoomed ? "w-[920px] cursor-zoom-out" : "h-full w-full cursor-zoom-in"}`}
@@ -172,7 +172,7 @@ export function TemplateGallery({
       <CarouselPages item="template" carousel={carousel} />
       {current && preview && (
         <Modal wide title="Template preview" close={() => onPreview(undefined)}>
-          <div className="grid grid-cols-1 items-center gap-5 pb-5 min-[760px]:grid-cols-[56%_1fr] min-[960px]:gap-10">
+          <div className="grid grid-cols-1 items-center gap-3 pb-5 min-[760px]:grid-cols-[56%_1fr] min-[760px]:gap-5 min-[960px]:gap-10">
             <TemplateSheet key={preview} id={preview} />
             <div className="min-w-0 max-w-[410px] min-[760px]:pr-3">
               <div className="flex items-center justify-between gap-3">
@@ -201,8 +201,10 @@ export function TemplateGallery({
               <p className="mt-1 text-sm font-medium text-[#087654]">
                 {current.role} · A4 · Single column
               </p>
-              <p className="mt-4 leading-relaxed text-[#52625d]">{current.description}</p>
-              <div className="mt-6 flex flex-col gap-2.5">
+              <p className="mt-1.5 leading-relaxed text-[#52625d] max-[760px]:text-sm min-[760px]:mt-4">
+                {current.description}
+              </p>
+              <div className="mt-3 flex flex-col gap-2.5 min-[760px]:mt-6">
                 {apply && (
                   <Button variant="primary" onClick={() => apply(preview)}>
                     {selected === preview ? "Preview my draft" : "Apply to my draft"} <ArrowRight />

@@ -23,7 +23,7 @@ import {
   type SectionId,
   type Row,
 } from "../cv/model";
-import { studio, studioScroll, studioTitle } from "../layout";
+import { bottomBar, studio, studioScroll, studioTitle } from "../layout";
 import { Button, FileLabel, icons } from "../ui";
 import { Viewer } from "../pdf/Viewer";
 import { usePreview } from "../pdf/usePreview";
@@ -112,23 +112,38 @@ export function Review(
   const count = visible.filter(({ id }) => rowsOf(cv, id).some(hasData)).length;
   const check = first?.kind === "check";
   const canReanalyze = sources.pending.some((item) => item.text.trim());
+  const original = (
+    <Button
+      className="shrink-0 gap-1.5 text-sm min-[960px]:hidden"
+      aria-haspopup="dialog"
+      onClick={() => preview.open("PDF", activeSource?.page)}
+    >
+      <BookOpen />
+      Original
+    </Button>
+  );
+  const nextAction = (
+    <Button
+      data-next-action
+      aria-describedby={first ? "review-reason" : undefined}
+      onClick={first ? () => edit(first) : props.continueEdit}
+      variant={sources.count ? "secondary" : "primary"}
+      className={`px-4 @max-[22rem]:w-full min-[960px]:min-h-11 min-[960px]:text-sm ${sources.count ? "text-sm" : "max-[960px]:flex-1"}`}
+    >
+      {first ? fixLabel([first]) : "Continue to edit"}
+      <ArrowRight />
+    </Button>
+  );
 
   return (
     <main className={`${studio} min-[960px]:grid-cols-[minmax(430px,44%)_minmax(0,1fr)]`}>
       <div className={`${studioScroll} scroll-py-2`}>
-        <div className="@container/review mx-auto max-w-[660px] px-4 py-5 min-[540px]:px-7 min-[760px]:py-8 min-[960px]:[@media(max-height:820px)]:py-5 min-[1200px]:px-10 min-[1440px]:px-12">
+        <div className="@container/review mx-auto max-w-[660px] px-4 py-4 min-[540px]:px-7 min-[760px]:py-8 min-[960px]:[@media(max-height:820px)]:py-5 min-[1200px]:px-10 min-[1440px]:px-12">
           <div className="flex flex-wrap items-center justify-between gap-x-2">
             <h1 className={studioTitle} id="heading" tabIndex={-1}>
               Review your CV
             </h1>
-            <Button
-              className="gap-1.5 text-sm min-[960px]:hidden"
-              aria-haspopup="dialog"
-              onClick={() => preview.open("PDF", activeSource?.page)}
-            >
-              <BookOpen />
-              Original
-            </Button>
+            {sources.count && original}
           </div>
           <div
             className={`mt-2 min-w-0 items-center rounded-xl border border-[#dce5df] bg-[#f9fbf9] px-3 py-1.5 min-[760px]:mt-5 min-[760px]:px-4 min-[760px]:py-2 ${canReanalyze ? "grid grid-cols-2 gap-x-3 @min-[28rem]/review:grid-cols-[minmax(0,1fr)_auto_auto]" : "flex gap-2"}`}
@@ -178,35 +193,20 @@ export function Review(
                     </p>
                   )}
                 </div>
-                <Button
-                  id="review-next"
-                  aria-describedby="review-reason"
-                  onClick={() => edit(first)}
-                  variant={sources.count ? "secondary" : "primary"}
-                  className="min-h-11 px-4 text-sm @max-[22rem]:w-full"
-                >
-                  {fixLabel([first])}
-                  <ArrowRight />
-                </Button>
+                <div className={sources.count ? "contents" : "hidden min-[960px]:contents"}>
+                  {nextAction}
+                </div>
               </div>
             ) : !sources.count ? (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#e9f7ee] p-3 min-[760px]:p-4">
                 <span className="flex items-center gap-2 text-[0.9375rem] font-semibold text-[#095943]">
                   <CircleCheck /> Ready to edit
                 </span>
-                <Button
-                  id="review-next"
-                  variant="primary"
-                  className="min-h-11 px-4 text-sm max-[420px]:w-full"
-                  onClick={props.continueEdit}
-                >
-                  Continue to edit
-                  <ArrowRight />
-                </Button>
+                <div className="hidden min-[960px]:contents">{nextAction}</div>
               </div>
             ) : null}
           </div>
-          <div className="mt-6 mb-2 flex flex-wrap items-baseline justify-between gap-2 min-[760px]:mt-8 min-[960px]:[@media(max-height:820px)]:mt-5">
+          <div className="mt-5 mb-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 min-[760px]:mt-8 min-[960px]:[@media(max-height:820px)]:mt-5">
             <h2 className="text-xl font-semibold tracking-[-0.04em]">CV sections</h2>
             <p className="text-[0.8125rem] font-medium text-[#53695f]" aria-live="polite">
               {plural(count, "section")} found
@@ -214,7 +214,7 @@ export function Review(
               {sources.count && ` · ${sources.count} to review`}
             </p>
           </div>
-          <div className="-mx-2 divide-y divide-[#e4ebe6]">
+          <div className="-mx-2 divide-y divide-[#e4ebe6] max-[960px]:[&>button]:scroll-mb-[calc(5rem+env(safe-area-inset-bottom))]">
             {visible.map(({ id, title }) => {
               const Icon = icons[kindOf(id)];
               const problem = problems.find((issue) => issue.section === id);
@@ -256,6 +256,12 @@ export function Review(
         </div>
       </div>
       <Viewer preview={preview} mode="Review" source={sources.source ? undefined : source} />
+      {!sources.count && (
+        <footer className={`${bottomBar} sticky bottom-0`}>
+          {original}
+          {nextAction}
+        </footer>
+      )}
     </main>
   );
 }

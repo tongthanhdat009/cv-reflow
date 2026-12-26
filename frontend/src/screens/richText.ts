@@ -85,7 +85,7 @@ export const schema = new Schema({
             type: "button",
             contenteditable: "false",
             "data-detail": "",
-            "aria-label": attrs.label,
+            "aria-label": attrs.label.includes(attrs.text) ? attrs.label : `${attrs.label} · ${attrs.text}`,
             title: attrs.label,
             class: attrs.variant,
           },

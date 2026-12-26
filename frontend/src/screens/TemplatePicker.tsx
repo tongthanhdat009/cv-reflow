@@ -6,9 +6,11 @@ import { Button, Modal } from "../ui";
 export function TemplatePicker({
   value,
   onSelect,
+  showLabel = false,
 }: {
   value: TemplateId;
   onSelect: (id: TemplateId) => void;
+  showLabel?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -21,9 +23,11 @@ export function TemplatePicker({
         title={`Change template · ${templates[value].name}`}
         onClick={() => setOpen(true)}
       >
-        <LayoutGrid size={16} className="min-[390px]:max-[440px]:hidden" />
-        <span className="max-[390px]:sr-only">
-          <span className="@max-[35rem]/screen:hidden min-[960px]:max-[1120px]:hidden">Template · </span>
+        <LayoutGrid size={16} className="max-[440px]:hidden" />
+        <span>
+          <span className={`min-[960px]:max-[1120px]:hidden ${showLabel ? "@max-[18rem]/screen:hidden" : "@max-[35rem]/screen:hidden max-[960px]:landscape:hidden"}`}>
+            Template ·{" "}
+          </span>
           {templates[value].name}
         </span>
         <ChevronDown size={16} />

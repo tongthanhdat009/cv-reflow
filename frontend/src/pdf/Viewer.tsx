@@ -255,7 +255,7 @@ const viewerSize = {
   Review: "max-[960px]:hidden",
   Edit: "max-[1200px]:hidden",
   Export:
-    "h-[max(304px,var(--vh)-320px)] min-[960px]:h-[max(440px,var(--vh)-192px)] min-[960px]:[@media(max-height:820px)]:h-[max(440px,var(--vh)-164px)]",
+    "h-[304px] max-[960px]:min-h-0 max-[960px]:grow min-[560px]:max-[960px]:landscape:col-start-2 min-[560px]:max-[960px]:landscape:row-span-full min-[560px]:max-[960px]:landscape:h-auto min-[960px]:h-[max(440px,var(--vh)-192px)] min-[960px]:[@media(max-height:820px)]:h-[max(440px,var(--vh)-164px)]",
 };
 const toolbar = {
   Review: "max-w-[560px] pl-5",
@@ -285,7 +285,7 @@ function Panel({
     media.addEventListener("change", resize);
     return () => media.removeEventListener("change", resize);
   }, []);
-  const zoom = choice ?? (!expanded && (mode === "Review" || compact) ? "Fit page" : "Fit width");
+  const zoom = choice ?? (!expanded && mode === "Review" ? "Fit page" : "Fit width");
   const isText = expanded && p.reader === "Text";
   const version = p.original ? "Original" : "Edited";
   const label = `Page ${p.page} of ${p.pages}`;

@@ -6,10 +6,12 @@ I used OpenAI Codex to work on the React and Express code, the CV data model, PD
 
 ## CV parsing
 
-The application uses a separate Codex CLI setup called `codex-cv`. The backend sends numbered lines of extracted text to the model. It checks the structured response with Zod and verifies references against the source before storage. Automated tests use fixed responses so they can run without provider credentials.
+For uploads, the [analyzer](backend/src/modules/analysis/analyze.ts) extracts text with Poppler and numbers each line across the PDF. A separate Codex CLI setup called `codex-cv` sends those lines, including any contact details, to NVIDIA NIM. The [parser](backend/src/modules/analysis/format.ts) checks the response with Zod and validates source references before storage.
+
+These checks can catch a reference to a missing line. They cannot tell whether the model assigned a real line to the right job or captured every detail. Review lets you compare the result with the original PDF before export. The built-in sample runs in the browser. Automated tests use fixed responses, so they do not measure live model accuracy.
 
 ## A correction after reviewing an import
 
-A model response could put a degree in Education and also flag the same source line as unplaced. That made the reviewer handle information already present in the CV. I changed the import logic to use line references for populated education entries. A fully covered line leaves the review queue. An uncovered line with extra information stays visible, even when its text matches a line on another page.
+A model response could put a degree in Education and also flag the same source line as unplaced. That made the reviewer handle information already present in the CV. I changed the parser to remove a line from the review queue when a populated education entry lists its ID in `coveredLines`. An uncited duplicate on another page stays visible because it has a different ID.
 
 The [parser tests](backend/tests/integration/analysis.test.ts) cover the duplicate, incomplete mappings, and invalid source references.

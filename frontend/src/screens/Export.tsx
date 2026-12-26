@@ -32,6 +32,9 @@ export function Export(props: Workspace & { back: () => void }) {
   const filename = `${draft.name.replace(/\.pdf$/i, "")}-CV.pdf`;
   const missing = sources.source;
   const count = plural(changes.length, "change");
+  const splitPreview = list
+    ? ""
+    : "min-[560px]:max-[960px]:landscape:grid! min-[560px]:max-[960px]:landscape:grid-cols-[minmax(13rem,32%)_minmax(0,1fr)] min-[560px]:max-[960px]:landscape:grid-rows-[auto_auto_minmax(0,1fr)] min-[560px]:max-[960px]:landscape:gap-x-3 min-[560px]:max-[960px]:landscape:py-2";
   const blocked = missing || problem || preview.glyphMessage;
   const focusBlocker = useEffectEvent(() => {
     if (missing) focusOn("source-notice");
@@ -144,10 +147,10 @@ export function Export(props: Workspace & { back: () => void }) {
   );
   return (
     <>
-      <main className={scrollPage}>
-        <div className={`${pageTitle} flex-wrap`}>
+      <main className={`${scrollPage} max-[960px]:flex max-[960px]:flex-col ${splitPreview}`}>
+        <div className={`${pageTitle} shrink-0 flex-wrap`}>
           <h1
-            className={`${heading} mr-auto max-[760px]:text-[1.5625rem] @max-[21rem]/screen:basis-full`}
+            className={`${heading} mr-auto max-[760px]:text-[1.5625rem] @max-[21rem]/screen:text-[1.375rem] min-[560px]:max-[960px]:landscape:sr-only`}
             id="heading"
             tabIndex={-1}
           >
@@ -170,16 +173,16 @@ export function Export(props: Workspace & { back: () => void }) {
             aria-haspopup="dialog"
             onClick={() => preview.open("Text")}
           >
-            <BookOpen className="@max-[21rem]/screen:hidden" />
+            <BookOpen className="@max-[21rem]/screen:hidden min-[560px]:max-[960px]:landscape:hidden" />
             Read text
           </Button>
         </div>
-        <div className="flex flex-col gap-3 pb-3.5 max-[960px]:[reading-flow:flex-visual] min-[960px]:grid min-[960px]:grid-cols-[minmax(0,1fr)_minmax(350px,36%)] min-[960px]:items-start min-[960px]:gap-6 min-[960px]:pb-7 min-[1200px]:grid-cols-[minmax(0,1fr)_34%] min-[1200px]:gap-8">
+        <div className={`flex flex-auto flex-col gap-2 pb-2 max-[960px]:[reading-flow:flex-visual] min-[960px]:grid min-[960px]:grid-cols-[minmax(0,1fr)_minmax(350px,36%)] min-[960px]:items-start min-[960px]:gap-6 min-[960px]:pb-7 min-[1200px]:grid-cols-[minmax(0,1fr)_34%] min-[1200px]:gap-8 ${list ? "" : "min-[560px]:max-[960px]:landscape:contents"}`}>
           <Viewer preview={preview} mode="Export" hideMobile={list} />
           <div
             className={`${panel} contents min-[960px]:sticky min-[960px]:top-4 min-[960px]:flex min-[960px]:max-h-[max(400px,var(--vh)-192px)] min-[960px]:flex-col min-[960px]:p-4 min-[960px]:[@media(max-height:820px)]:max-h-[max(400px,var(--vh)-164px)] min-[1200px]:px-6 min-[1200px]:py-[23px]`}
           >
-            <div className="flex items-center justify-between gap-3 border-[#d6ddd7] max-[960px]:sticky @max-[21rem]/screen:static! @max-[21rem]/screen:flex-wrap @max-[21rem]/screen:gap-1 max-[960px]:top-0 max-[960px]:z-2 max-[960px]:-order-1 max-[960px]:min-h-[66px] max-[960px]:rounded-xl max-[960px]:border max-[960px]:bg-white max-[960px]:px-3 max-[960px]:py-2.5 min-[960px]:border-b min-[960px]:pb-5.5">
+            <div className="flex items-center justify-between gap-3 border-[#d6ddd7] max-[960px]:sticky @max-[21rem]/screen:static! @max-[21rem]/screen:flex-wrap @max-[21rem]/screen:gap-1 max-[960px]:top-0 max-[960px]:z-2 max-[960px]:-order-1 max-[960px]:rounded-xl max-[960px]:border max-[960px]:bg-white max-[960px]:px-3 max-[960px]:py-1 min-[560px]:max-[960px]:landscape:flex-wrap min-[560px]:max-[960px]:landscape:gap-1 min-[560px]:max-[960px]:landscape:static min-[960px]:border-b min-[960px]:pb-5.5">
               {info}
               <Button
                 className="shrink-0 gap-1 text-sm whitespace-nowrap min-[960px]:hidden"
@@ -263,7 +266,7 @@ export function Export(props: Workspace & { back: () => void }) {
           }}
         />
       )}
-      <footer className={bottomBar}>
+      <footer className={`${bottomBar} min-[560px]:landscape:min-h-14 min-[560px]:landscape:pt-1 min-[560px]:landscape:pb-[calc(4px+env(safe-area-inset-bottom))]`}>
         <Button className={backButton} onClick={back}>
           <ArrowLeft />
           Edit
