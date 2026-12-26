@@ -391,12 +391,45 @@ test("a missing summary is restored from its own section, in order, without dupl
 });
 
 test("a short summary cited as a headline belongs under its printed heading only", () => {
-  const contact = { ...model.contact, roleTitle: "UX designer.", roleLines: [3] };
-  const output = JSON.stringify({ ...model, contact, unplaced: [3] });
-  const { cv, pending } = parseAnalysis(output, [["Lan", "Profile", "UX designer.", "Experience"]]);
-  assert.equal(cv.Contact[0]?.values["Role title"], "");
+  const input = [["Lan", "Profile", "UX designer.", "Experience"]];
+  for (const summary of ["", "UX designer", "UX designer."]) {
+    for (const roleTitle of ["UX designer", "UX designer."]) {
+      const contact = { ...model.contact, roleTitle, roleLines: [3] };
+      const output = JSON.stringify({ ...model, contact, summary, unplaced: [3] });
+      const { cv, pending } = parseAnalysis(output, input);
+      assert.equal(cv.Contact[0]?.values["Role title"], "");
+      assert.equal(cv.Summary[0]?.values.Summary, "UX designer.");
+      assert.deepEqual(pending, []);
+    }
+  }
+});
+
+test("a conflicting headline citation sends the paragraph to review", () => {
+  const contact = { ...model.contact, roleTitle: "Designer", roleLines: [2, 4] };
+  const output = JSON.stringify({ ...model, contact, unplaced: [] });
+  const input = [["Lan", "Designer", "Profile", "I build accessible apps.", "Experience"]];
+  const { cv, pending } = parseAnalysis(output, input);
+  assert.equal(cv.Contact[0]?.values["Role title"], "Designer");
+  assert.deepEqual(pending.map((line) => line.text), ["I build accessible apps."]);
+});
+
+test("keep a separate headline when the summary introduces the same role", () => {
+  const contact = { ...model.contact, roleTitle: "UX designer", roleLines: [2] };
+  const output = JSON.stringify({ ...model, contact, unplaced: [] });
+  const input = [["Lan", "UX designer", "Profile", "UX designer.", "Experience"]];
+  const { cv } = parseAnalysis(output, input);
+  assert.equal(cv.Contact[0]?.values["Role title"], "UX designer");
   assert.equal(cv.Summary[0]?.values.Summary, "UX designer.");
-  assert.deepEqual(pending, []);
+});
+
+test("employment dates do not repeat as a location and real locations survive", () => {
+  const input = [["Lan", "Designer Apr 2024 - May 2025", "Studio"]];
+  for (const location of ["Apr 2024 - May 2025", "Apr 2024 – May 2025", "Apr 2024 to May 2025", "Berlin"]) {
+    const experience = [{ ...model.experience[0], company: "Studio", end: "May 2025", location }];
+    const output = JSON.stringify({ ...model, experience, unplaced: [] });
+    const { cv } = parseAnalysis(output, input);
+    assert.equal(cv.Experience[0]?.values.Location, location === "Berlin" ? "Berlin" : "");
+  }
 });
 
 test("summary recovery respects translated headings and preserves unrelated review items", () => {

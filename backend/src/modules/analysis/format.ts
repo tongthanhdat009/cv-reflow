@@ -183,6 +183,14 @@ function dateInLine(line: string, date: string, phone: string) {
   return !/[\p{L}\p{N}]/u.test(line.charAt(index - 1) + line.charAt(index + date.length));
 }
 
+function repeatsPeriod(location: string, start: string, end: string) {
+  if (!start || !end) return false;
+  const value = location.toLowerCase();
+  if (!value.startsWith(start.toLowerCase()) || !value.endsWith(end.toLowerCase())) return false;
+  const separator = value.slice(start.length, -end.length).trim();
+  return /^(-|–|—|to|đến)$/.test(separator);
+}
+
 function jobHeading(
   job: z.infer<typeof extracted>["experience"][number],
   beforeStart: string,
@@ -270,6 +278,10 @@ function headingKey(value: string) {
   return value.normalize("NFC").replace(/\s*:$/, "").toLowerCase();
 }
 
+function paragraphKey(value: string) {
+  return value.normalize("NFC").replace(/\s+/g, " ").replace(/\.$/, "");
+}
+
 function recoverSummary(
   data: z.infer<typeof extracted>,
   lines: { page: number; text: string }[],
@@ -292,28 +304,32 @@ function recoverSummary(
   const body = lines.slice(start + 1, end);
   if (!body.length) return;
   const content = body.map((line) => line.text).join(" ");
-  if (data.summary && data.summary.replace(/\s+/g, " ") !== content) return;
   if (content.includes("\0")) throw new Error("Invalid source text");
   const ids = body.map((_, index) => start + index + 2);
+  const { contact } = data;
+  const roleInside = contact.roleLines.filter((id) => id > start + 1 && id <= end);
+  const misplacedRole = roleInside.length > 0 && roleInside.length === contact.roleLines.length;
+  if (data.summary && paragraphKey(data.summary) !== paragraphKey(content)) {
+    for (const id of roleInside) unresolved.add(id);
+    return;
+  }
   if (!data.summary) {
-    const { contact } = data;
-    const misplacedRole = contact.roleTitle === content && contact.roleLines.some((id) => ids.includes(id));
     const assigned = new Set([
-      ...(misplacedRole ? [] : contact.roleLines),
       ...data.experience.flatMap((job) => [job.dateLine, job.employerLine, ...job.descriptionLines]),
       ...data.education.flatMap((study) => study.coveredLines),
       ...data.projects.flatMap((project) => project.descriptionLines),
     ]);
     const uncertain = body.at(-1)?.page !== heading.page || (stop < 0 && body.length > 1);
-    if (uncertain || ids.some((id) => assigned.has(id))) {
+    const conflictingRole = roleInside.length > 0 && !misplacedRole;
+    if (uncertain || conflictingRole || ids.some((id) => assigned.has(id))) {
       for (const id of ids) {
         if (!assigned.has(id)) unresolved.add(id);
       }
       return;
     }
-    data.summary = content;
-    if (misplacedRole) contact.roleTitle = "";
   }
+  if (!data.summary || misplacedRole) data.summary = content;
+  if (misplacedRole) contact.roleTitle = "";
   unresolved.delete(start + 1);
   for (const id of ids) unresolved.delete(id);
   if (sections.some(({ kind }) => kind === "Summary")) return;
@@ -344,7 +360,6 @@ export function parseAnalysis(output: string, pages: string[][]) {
   };
   const { contact } = data;
   const unresolved = new Set(data.unplaced);
-  recoverSummary(data, lines, unresolved);
   function accountFor(ids: number[], populated: boolean) {
     for (const id of ids) {
       source(id);
@@ -370,6 +385,10 @@ export function parseAnalysis(output: string, pages: string[][]) {
     return [...extra, ...cited].join("\n");
   }
   accountFor(contact.roleLines, Boolean(contact.roleTitle));
+  recoverSummary(data, lines, unresolved);
+  for (const job of data.experience) {
+    if (repeatsPeriod(job.location, job.start, job.end)) job.location = "";
+  }
   const locations = data.experience.map(({ location }) => location).filter(Boolean);
   const cv = {
     Contact: [
