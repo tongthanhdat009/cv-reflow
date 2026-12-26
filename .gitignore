@@ -8,3 +8,5 @@ dist/
 *.pdf
 !/backend/tests/fixtures/*.pdf
 coverage/
+frontend/test-results/
+frontend/playwright-report/
