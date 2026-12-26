@@ -4,6 +4,10 @@
 
 I used OpenAI Codex to work on the React and Express code, the CV data model, PDF layout, and automated tests. I also used Codex agents for code review, CI setup, and documentation. I requested logo concepts through Google Gemini on the web.
 
+## Demo video
+
+I used Codex to help write the script, record the browser walkthrough, and sync the captions and button highlights. I used [Vibi](https://vibi.pro/) to narrate the Vietnamese script with the Khang voice and Eleven v4 Turbo. I added emotion tags to adjust the delivery.
+
 ## CV parsing
 
 For uploads, the [analyzer](backend/src/modules/analysis/analyze.ts) extracts text with Poppler and numbers each line across the PDF. A separate Codex CLI setup called `codex-cv` sends those lines, including any contact details, to NVIDIA NIM. The [parser](backend/src/modules/analysis/format.ts) checks the response with Zod and validates source references before storage.
