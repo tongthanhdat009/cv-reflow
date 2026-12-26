@@ -234,6 +234,102 @@ function hasContent(data: z.infer<typeof extracted>) {
   );
 }
 
+const headingKinds = new Map<string, Standard | "Custom">([
+  ["summary", "Summary"],
+  ["professional summary", "Summary"],
+  ["profile", "Summary"],
+  ["professional profile", "Summary"],
+  ["objective", "Summary"],
+  ["career objective", "Summary"],
+  ["about me", "Summary"],
+  ["tóm tắt", "Summary"],
+  ["giới thiệu", "Summary"],
+  ["giới thiệu bản thân", "Summary"],
+  ["mục tiêu nghề nghiệp", "Summary"],
+  ["experience", "Experience"],
+  ["work experience", "Experience"],
+  ["professional experience", "Experience"],
+  ["kinh nghiệm", "Experience"],
+  ["kinh nghiệm làm việc", "Experience"],
+  ["education", "Education"],
+  ["học vấn", "Education"],
+  ["skills", "Skills"],
+  ["technical skills", "Skills"],
+  ["core competencies", "Skills"],
+  ["kỹ năng", "Skills"],
+  ["projects", "Projects"],
+  ["dự án", "Projects"],
+  ["certifications", "Custom"],
+  ["chứng chỉ", "Custom"],
+  ["languages", "Custom"],
+  ["ngoại ngữ", "Custom"],
+  ["ngôn ngữ", "Custom"],
+]);
+
+function headingKey(value: string) {
+  return value.normalize("NFC").replace(/\s*:$/, "").toLowerCase();
+}
+
+function recoverSummary(
+  data: z.infer<typeof extracted>,
+  lines: { page: number; text: string }[],
+  unresolved: Set<number>,
+) {
+  const { sections } = data;
+  const headings = new Map(headingKinds);
+  for (const { title, kind, entries } of sections) {
+    if (kind !== "Custom" || entries.some((entry) => Object.values(entry).some(Boolean))) {
+      headings.set(headingKey(title), kind);
+    }
+  }
+  const start = lines.findIndex(({ text }) => headings.get(headingKey(text)) === "Summary");
+  const heading = lines[start];
+  if (!heading) return;
+  const stop = lines.findIndex(
+    (line, index) => index > start && headings.has(headingKey(line.text)),
+  );
+  const end = stop < 0 ? lines.length : stop;
+  const body = lines.slice(start + 1, end);
+  if (!body.length) return;
+  const content = body.map((line) => line.text).join(" ");
+  if (data.summary && data.summary.replace(/\s+/g, " ") !== content) return;
+  if (content.includes("\0")) throw new Error("Invalid source text");
+  const ids = body.map((_, index) => start + index + 2);
+  if (!data.summary) {
+    const { contact } = data;
+    const misplacedRole = contact.roleTitle === content && contact.roleLines.some((id) => ids.includes(id));
+    const assigned = new Set([
+      ...(misplacedRole ? [] : contact.roleLines),
+      ...data.experience.flatMap((job) => [job.dateLine, job.employerLine, ...job.descriptionLines]),
+      ...data.education.flatMap((study) => study.coveredLines),
+      ...data.projects.flatMap((project) => project.descriptionLines),
+    ]);
+    const uncertain = body.at(-1)?.page !== heading.page || (stop < 0 && body.length > 1);
+    if (uncertain || ids.some((id) => assigned.has(id))) {
+      for (const id of ids) {
+        if (!assigned.has(id)) unresolved.add(id);
+      }
+      return;
+    }
+    data.summary = content;
+    if (misplacedRole) contact.roleTitle = "";
+  }
+  unresolved.delete(start + 1);
+  for (const id of ids) unresolved.delete(id);
+  if (sections.some(({ kind }) => kind === "Summary")) return;
+  const next = lines[end];
+  const nextKey = next && headingKey(next.text);
+  const nextKind = nextKey && headings.get(nextKey);
+  const index = sections.findIndex(
+    ({ title, kind }) => headingKey(title) === nextKey || (kind !== "Custom" && kind === nextKind),
+  );
+  sections.splice(next ? Math.max(0, index) : sections.length, 0, {
+    kind: "Summary",
+    title: heading.text.replace(/\s*:$/, ""),
+    entries: [],
+  });
+}
+
 export function parseAnalysis(output: string, pages: string[][]) {
   const json = output.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, "$1");
   const data = extracted.parse(JSON.parse(json));
@@ -248,6 +344,7 @@ export function parseAnalysis(output: string, pages: string[][]) {
   };
   const { contact } = data;
   const unresolved = new Set(data.unplaced);
+  recoverSummary(data, lines, unresolved);
   function accountFor(ids: number[], populated: boolean) {
     for (const id of ids) {
       source(id);
