@@ -1,5 +1,7 @@
 # CV Reflow
 
+[Open CV Reflow](https://cv-reflow.jadt.io.vn)
+
 [![CI](https://github.com/tongthanhdat009/cv-reflow/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tongthanhdat009/cv-reflow/actions/workflows/ci.yml)
 
 Import a text-based PDF CV up to 5 MB. Compare the parsed sections with the original, edit the content and layout, and download a new A4 PDF. The editor supports Vietnamese text, custom sections, and 16 templates.
@@ -56,6 +58,14 @@ npm test
 ```
 
 [GitHub Actions](.github/workflows/ci.yml) runs both packages on each push and pull request. It provisions PostgreSQL for the API tests. The [English](backend/tests/fixtures/designer-en.pdf) and [Vietnamese](backend/tests/fixtures/student-vi.pdf) CVs contain fictional data. Fixed model responses let the tests check extraction, validation, and storage independently of model availability.
+
+## Production
+
+Cloudflare Tunnel routes `cv-reflow.jadt.io.vn` to [Nginx](deploy/cv-reflow.conf) on loopback port 18437. Nginx serves the built frontend and proxies API calls to the [systemd service](deploy/cv-reflow.service) on port 18438. In production, `ANALYSIS_TRANSPORT=local` runs Poppler in a sandbox and calls the fixed [Codex helper](deploy/cv-reflow-infer) through sudo. The default development transport uses SSH.
+
+Each push to `main` deploys after both CI checks succeed. The workflow sends the built files through SSH with a dedicated key and a pinned host key. GitHub stores `CV_DEPLOY_HOST`, `CV_DEPLOY_KEY`, and `CV_DEPLOY_KNOWN_HOSTS` as repository secrets. Database and model credentials stay on the server.
+
+The deploy account runs a [single release command](deploy/cv-reflow-release). It checks the tip of `main`, switches the active directory, and restarts the API. A failed startup or local health check restores the previous release when available. The workflow then verifies the public health response and revision. Keep schema migrations compatible with the previous release.
 
 ## Next steps
 

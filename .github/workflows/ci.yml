@@ -59,3 +59,58 @@ jobs:
       - run: npm run build
         env:
           API_TARGET: http://127.0.0.1:3000
+      - name: Prepare production files
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir "$RUNNER_TEMP/release"
+          if [[ "$PWD" == */backend ]]; then
+            npm ci --omit=dev --ignore-scripts
+            cp -R dist node_modules package.json "$RUNNER_TEMP/release/"
+          else
+            cp -R dist/. "$RUNNER_TEMP/release/"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: ${{ matrix.package }}
+          path: ${{ runner.temp }}/release/
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  deploy:
+    name: Deploy CV Reflow
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: cv-reflow-production
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: https://cv-reflow.jadt.io.vn
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - name: Send verified build to VPS70
+        env:
+          DEPLOY_HOST: ${{ secrets.CV_DEPLOY_HOST }}
+          DEPLOY_KEY: ${{ secrets.CV_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.CV_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/cv_key"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
+          unset DEPLOY_KEY
+          tar -czf - frontend backend | ssh -T -i "$key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=20 \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" \
+            "cv-reflow-deploy@$DEPLOY_HOST" "$GITHUB_SHA"
+      - name: Check the public release through Cloudflare
+        run: |
+          curl -fsS --max-time 15 --retry 3 https://cv-reflow.jadt.io.vn/api/health | jq -e '.status == "ok"'
+          revision=$(curl -fsS --max-time 15 --retry 3 "https://cv-reflow.jadt.io.vn/version.txt?ref=$GITHUB_SHA")
+          test "$revision" = "$GITHUB_SHA"
