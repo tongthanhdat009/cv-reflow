@@ -273,6 +273,30 @@ test("the model can select a complete title before a date and cite verbatim proj
   assert.throws(() => parseAnalysis(JSON.stringify(result), [lines]));
 });
 
+test("inline employers appear once while job titles keep their qualifiers", () => {
+  const job = model.experience[0];
+  const experience = [
+    { ...job, role: "Frontend Developer", company: "Lotus Studio", roleBeforeStart: true },
+    { ...job, role: "Web Developer, River Labs", company: "River Labs", dateLine: 3 },
+    { ...job, role: "Lead", company: "Studio", roleBeforeStart: true, dateLine: 4 },
+  ];
+  const lines = [
+    "Lan",
+    "Frontend Developer, Lotus Studio Apr 2024",
+    "Web Developer, River Labs Apr 2024",
+    "Lead, Design Studio Apr 2024",
+  ];
+  const { cv } = parseAnalysis(JSON.stringify({ ...model, experience, unplaced: [] }), [lines]);
+  assert.deepEqual(
+    cv.Experience.map(({ values }) => [values["Job title"], values.Company]),
+    [
+      ["Frontend Developer", "Lotus Studio"],
+      ["Web Developer", "River Labs"],
+      ["Lead, Design Studio", "Studio"],
+    ],
+  );
+});
+
 test("an employment qualifier stays with the dated title and a cited project link keeps its line", () => {
   const job = {
     ...model.experience[0],
