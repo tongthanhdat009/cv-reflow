@@ -1,8 +1,7 @@
-import { type KeyboardEvent, useEffect, useEffectEvent, useLayoutEffect, useState } from "react";
+import { useState } from "react";
 import {
-  ArrowLeft,
-  ArrowUpRight,
   ArrowRight,
+  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   FileUp,
@@ -12,12 +11,11 @@ import {
 } from "lucide-react";
 import { categories, templates, templateIds, type TemplateId } from "../cv/templates";
 import { Button, Modal } from "../ui";
+import { CarouselArrows, CarouselPages, useCarousel } from "./Carousel";
 import { landingWidth, sectionTitle } from "./Landing";
 
 const filters = ["All", ...categories] as const;
 export type Category = (typeof filters)[number];
-const navigationButton =
-  "rounded-full border border-[#b7ccc1] bg-white text-[#103e32] hover:border-[#103e32] hover:bg-[#103e32] hover:text-white aria-disabled:opacity-40 aria-disabled:hover:border-[#b7ccc1] aria-disabled:hover:bg-white aria-disabled:hover:text-[#103e32]";
 
 interface Props {
   category: Category;
@@ -29,154 +27,6 @@ interface Props {
   onChoose: (id: TemplateId) => void;
   onSample: (id: TemplateId) => void;
   apply?: (id: TemplateId) => void;
-}
-
-function useCarousel(count: number, suspended: boolean) {
-  const [rail, setRail] = useState<HTMLDivElement | null>(null);
-  const [progress, setProgress] = useState<HTMLSpanElement | null>(null);
-  const [first, setFirst] = useState(0);
-  const [visible, setVisible] = useState(1);
-  const [requestedPage, setRequestedPage] = useState<number>();
-  const [motionAllowed, setMotionAllowed] = useState(
-    () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
-  const pageCount = Math.ceil(count / visible);
-  const lastStart = Math.max(0, count - visible);
-  const activePage = first >= lastStart ? pageCount - 1 : Math.floor(first / visible);
-
-  useEffect(() => {
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setMotionAllowed(!motion.matches);
-    motion.addEventListener("change", update);
-    return () => motion.removeEventListener("change", update);
-  }, []);
-
-  useLayoutEffect(() => {
-    const card = rail?.firstElementChild;
-    if (!rail || !card) return;
-    setRequestedPage(0);
-    let step = 0;
-    const updateFirst = () => {
-      if (!step) return;
-      const offset = Math.min(rail.scrollLeft, rail.scrollWidth - rail.clientWidth);
-      setFirst(Math.max(0, Math.round(offset / step)));
-    };
-    const measure = () => {
-      const width = card.getBoundingClientRect().width;
-      const gap = Number.parseFloat(getComputedStyle(rail).columnGap);
-      step = width + gap;
-      if (!step) return;
-      setVisible(Math.max(1, Math.round((rail.clientWidth + gap) / step)));
-      updateFirst();
-    };
-    measure();
-    const resize = new ResizeObserver(measure);
-    resize.observe(rail);
-    rail.addEventListener("scroll", updateFirst);
-    return () => {
-      resize.disconnect();
-      rail.removeEventListener("scroll", updateFirst);
-    };
-  }, [rail]);
-
-  function goTo(targetPage: number, automatic = false) {
-    if (!rail) return;
-    const index = Math.max(0, Math.min(targetPage * visible, lastStart));
-    if (index === first) return;
-    const card = rail.children[index];
-    if (!(card instanceof HTMLElement)) return;
-    setRequestedPage(automatic ? undefined : index);
-    rail.scrollTo({ left: card.offsetLeft });
-  }
-
-  const nextPage = activePage + 1;
-  const previousPage = Math.ceil(first / visible) - 1;
-  const advance = useEffectEvent(() => goTo(first >= lastStart ? 0 : nextPage, true));
-  useEffect(() => {
-    if (!rail || !progress || !motionAllowed || suspended || rail.childElementCount <= visible) return;
-    const timer = progress.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
-      duration: 5500,
-      fill: "both",
-    });
-    timer.pause();
-    timer.onfinish = advance;
-    let onScreen = false;
-    let inspecting = window.matchMedia("(hover: hover)").matches && rail.matches(":hover");
-    const schedule = () => {
-      if (!onScreen || inspecting || document.hidden || rail.matches(":focus-within")) timer.pause();
-      else timer.play();
-    };
-    const intersection = new IntersectionObserver(([entry]) => {
-      onScreen = !!entry?.isIntersecting;
-      schedule();
-    });
-    intersection.observe(rail);
-    const listeners = new AbortController();
-    const options = { signal: listeners.signal };
-    rail.addEventListener(
-      "pointerenter",
-      () => {
-        inspecting = true;
-        schedule();
-      },
-      options,
-    );
-    rail.addEventListener(
-      "pointerleave",
-      () => {
-        inspecting = false;
-        schedule();
-      },
-      options,
-    );
-    rail.addEventListener("focusin", schedule, options);
-    rail.addEventListener("focusout", schedule, options);
-    rail.addEventListener(
-      "scroll",
-      () => {
-        timer.currentTime = 0;
-        schedule();
-      },
-      options,
-    );
-    document.addEventListener("visibilitychange", schedule, options);
-    return () => {
-      timer.onfinish = null;
-      timer.cancel();
-      listeners.abort();
-      intersection.disconnect();
-    };
-  }, [rail, progress, motionAllowed, suspended, visible]);
-
-  function navigate(event: KeyboardEvent<HTMLButtonElement>) {
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
-    const card = event.currentTarget;
-    const targets: Record<string, Element | null | undefined> = {
-      ArrowLeft: card.previousElementSibling,
-      ArrowRight: card.nextElementSibling,
-      Home: rail?.firstElementChild,
-      End: rail?.lastElementChild,
-    };
-    const target = targets[event.key];
-    if (!(target instanceof HTMLElement)) return;
-    event.preventDefault();
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }
-
-  return {
-    setRail,
-    first,
-    visible,
-    requestedPage,
-    nextPage,
-    previousPage,
-    navigate,
-    pageCount,
-    activePage,
-    goTo,
-    setProgress,
-  };
 }
 
 function TemplateSheet({ id }: { id: TemplateId }) {
@@ -222,22 +72,8 @@ export function TemplateGallery({
 }: Props) {
   const ids = templateIds.filter((id) => category === "All" || templates[id].category === category);
   const [readingControls, setReadingControls] = useState(false);
-  const {
-    setRail,
-    first,
-    visible,
-    requestedPage,
-    nextPage,
-    previousPage,
-    navigate,
-    pageCount,
-    activePage,
-    goTo,
-    setProgress,
-  } = useCarousel(ids.length, disabled || !!preview || readingControls);
-  const firstDot = Math.max(0, Math.min(activePage - 3, pageCount - 7));
-  const dots = Array.from({ length: Math.min(7, pageCount) }, (_, offset) => firstDot + offset);
-  const last = Math.min(first + visible, ids.length);
+  const carousel = useCarousel(ids.length, disabled || !!preview || readingControls);
+  const { setRail, first, last, requestedPage, navigate } = carousel;
   const range = `${first + 1}${last > first + 1 ? `–${last}` : ""} of ${ids.length}`;
   const current = preview && templates[preview];
   function move(direction: number) {
@@ -285,28 +121,7 @@ export function TemplateGallery({
           <span className="sr-only" role="status" aria-atomic="true">
             {requestedPage === first && `${category} templates ${range}`}
           </span>
-          {ids.length > visible && (
-            <>
-              <Button
-                className={navigationButton}
-                aria-controls="template-cards"
-                aria-label="Previous templates"
-                aria-disabled={first === 0}
-                onClick={() => goTo(previousPage)}
-              >
-                <ArrowLeft size={21} />
-              </Button>
-              <Button
-                className={navigationButton}
-                aria-controls="template-cards"
-                aria-label="Next templates"
-                aria-disabled={last === ids.length}
-                onClick={() => goTo(nextPage)}
-              >
-                <ArrowRight size={21} />
-              </Button>
-            </>
-          )}
+          <CarouselArrows item="template" carousel={carousel} />
         </div>
       </fieldset>
       <div
@@ -354,41 +169,7 @@ export function TemplateGallery({
           );
         })}
       </div>
-      {pageCount > 1 && (
-        <fieldset
-          aria-label="Template pages"
-          className="mt-3 flex min-w-0 justify-center min-[900px]:mt-5"
-        >
-          {dots.map((dot) => {
-            const active = dot === activePage;
-            const edge = (dot === firstDot && dot > 0) || (dot === dots.at(-1) && dot < pageCount - 1);
-            return (
-              <button
-                key={dot}
-                type="button"
-                className={`group grid h-11 cursor-pointer place-items-center rounded-full motion-safe:transition-[width] motion-safe:duration-200 ${active ? "w-16" : "w-8"}`}
-                aria-controls="template-cards"
-                aria-label={`Show template page ${dot + 1} of ${pageCount}`}
-                aria-current={active ? "page" : undefined}
-                onClick={() => goTo(dot)}
-              >
-                {active ? (
-                  <span className="h-2 w-12 overflow-hidden rounded-full bg-[#a4c8ba]">
-                    <span
-                      ref={setProgress}
-                      className="block size-full origin-left rounded-full bg-[#095943]"
-                    />
-                  </span>
-                ) : (
-                  <span
-                    className={`rounded-full bg-[#7a9288] motion-safe:transition-colors group-hover:bg-[#095943] ${edge ? "size-1.5" : "size-2"}`}
-                  />
-                )}
-              </button>
-            );
-          })}
-        </fieldset>
-      )}
+      <CarouselPages item="template" carousel={carousel} />
       {current && preview && (
         <Modal wide title="Template preview" close={() => onPreview(undefined)}>
           <div className="grid grid-cols-1 items-center gap-5 pb-5 min-[760px]:grid-cols-[56%_1fr] min-[960px]:gap-10">
