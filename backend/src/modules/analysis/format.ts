@@ -191,6 +191,13 @@ function repeatsPeriod(location: string, start: string, end: string) {
   return /^(-|–|—|to|đến)$/.test(separator);
 }
 
+function roleWithoutCompany(role: string, company: string) {
+  if (!company || role.slice(-company.length).toLowerCase() !== company.toLowerCase()) return role;
+  const prefix = role.slice(0, -company.length).trimEnd();
+  if (!/(?:[,|·–—]|\s-)$/.test(prefix)) return role;
+  return prefix.slice(0, -1).trimEnd() || role;
+}
+
 function jobHeading(
   job: z.infer<typeof extracted>["experience"][number],
   beforeStart: string,
@@ -419,7 +426,7 @@ export function parseAnalysis(output: string, pages: string[][]) {
           locations,
         );
         const result = row({
-          "Job title": role,
+          "Job title": roleWithoutCompany(role, company),
           Company: company,
           Location: location,
           "Start date": job.start,
