@@ -1,0 +1,24 @@
+[Unit]
+Description=CV Reflow API
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=cv-reflow-api
+Group=cv-reflow-api
+WorkingDirectory=/srv/cv-reflow/current/backend
+EnvironmentFile=/etc/cv-reflow/api.env
+ExecStartPre=/opt/cv-reflow-node/bin/node dist/db/migrate.js
+ExecStart=/opt/cv-reflow-node/bin/node dist/server.js
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=210
+KillMode=mixed
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

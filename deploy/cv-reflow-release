@@ -1,0 +1,88 @@
+#!/usr/bin/python3 -I
+import fcntl
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+base = Path("/srv/cv-reflow")
+os.umask(0o022)
+releases = base / "releases"
+current = base / "current"
+revision = os.environ.get("SSH_ORIGINAL_COMMAND", "")
+if not re.fullmatch("[0-9a-f]{40}", revision):
+    sys.exit("Expected a deployment commit.")
+lock = (base / "deploy.lock").open("a")
+fcntl.flock(lock, fcntl.LOCK_EX)
+
+
+def activate(directory):
+    link = base / "activating"
+    link.unlink(missing_ok=True)
+    link.symlink_to(directory)
+    link.replace(current)
+    subprocess.run(["sudo", "-n", "/usr/bin/systemctl", "restart", "cv-reflow.service"], check=True)
+    for _ in range(30):
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:18437/api/health", timeout=3) as response:
+                if response.status == 200:
+                    return
+        except OSError:
+            pass
+        time.sleep(1)
+    raise RuntimeError("The API health check failed.")
+
+
+def unpack(directory):
+    size = 0
+    with tarfile.open(fileobj=sys.stdin.buffer, mode="r|gz") as archive:
+        for item in archive:
+            size += item.size
+            path = Path(item.name)
+            if not path.parts or path.parts[0] not in ("backend", "frontend") or ".." in path.parts:
+                raise ValueError("Unexpected release path")
+            if not (item.isfile() or item.isdir()) or size > 128 * 1024 * 1024:
+                raise ValueError("Unexpected release contents")
+            archive.extract(item, directory, filter="data")
+    for file in ["frontend/index.html", "backend/dist/server.js", "backend/dist/db/migrate.js"]:
+        if not (directory / file).is_file():
+            raise ValueError(f"Missing {file}")
+    (directory / "frontend/version.txt").write_text(revision + "\n")
+    directory.chmod(0o755)
+
+
+previous = current.resolve(strict=True) if current.is_symlink() else None
+release = Path(tempfile.mkdtemp(prefix=revision + ".", dir=releases))
+try:
+    unpack(release)
+    head = subprocess.check_output(
+        ["git", "ls-remote", "https://github.com/tongthanhdat009/cv-reflow.git", "refs/heads/main"],
+        timeout=30, text=True,
+    ).split()[0]
+    if head != revision:
+        sys.exit("The main branch has moved. Skipping this release.")
+    activate(release)
+    with urllib.request.urlopen("http://127.0.0.1:18437/version.txt", timeout=5) as version:
+        if version.read().decode().strip() != revision:
+            raise RuntimeError("Unexpected frontend revision.")
+except BaseException:
+    if current.is_symlink() and current.resolve() == release:
+        if previous:
+            activate(previous)
+        else:
+            current.unlink()
+    raise
+finally:
+    if not current.is_symlink() or current.resolve() != release:
+        shutil.rmtree(release)
+
+for old in releases.iterdir():
+    if old not in (previous, release) and re.fullmatch(r"[0-9a-f]{40}\.[a-z0-9_]+", old.name):
+        shutil.rmtree(old)
+print(f"Deployed {revision}")
