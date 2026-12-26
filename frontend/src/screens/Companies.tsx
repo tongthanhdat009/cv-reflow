@@ -59,17 +59,12 @@ export function Companies() {
   return (
     <section aria-labelledby="companies-title" className={landingWidth}>
       <div className="border-b border-[#dce5df] py-7 sm:py-9">
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center">
-          <h2
-            id="companies-title"
-            className="font-semibold tracking-tight text-[#314e43] sm:text-lg"
-          >
-            Our users have been hired at
-          </h2>
-          <span className="text-xs font-medium text-[#52625d] min-[440px]:border-l min-[440px]:border-[#bdcec5] min-[440px]:pl-3">
-            Sample placements
-          </span>
-        </div>
+        <h2
+          id="companies-title"
+          className="text-center font-semibold tracking-tight text-[#314e43] sm:text-lg"
+        >
+          Our users have been hired at
+        </h2>
         <div className="mt-4 overflow-hidden motion-safe:mask-x-from-95% sm:mt-6">
           <div
             ref={track}

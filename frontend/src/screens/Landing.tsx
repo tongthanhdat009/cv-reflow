@@ -297,6 +297,7 @@ export function LandingFooter({
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-[#35554b] py-5 text-sm text-[#b5cfc2]">
           <span>© {new Date().getFullYear()} CV Reflow</span>
+          <span>Company logos and testimonials are illustrative.</span>
           <Button
             className="gap-2 text-sm text-white hover:bg-transparent hover:text-white hover:underline"
             onClick={() => scrollToSection("top")}
