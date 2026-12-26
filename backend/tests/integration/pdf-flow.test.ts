@@ -28,7 +28,7 @@ const samples = [
         dateLine: 6,
         employerLine: 7,
         company: "Map Studio",
-        location: "",
+        location: "Apr 2021 - May 2024",
         start: "Apr 2021",
         end: "May 2024",
         description: "",
@@ -144,6 +144,9 @@ test("upload and persist PDF CVs", { skip: databaseUrl ? false : "Set TEST_DATAB
       assert.equal(cv.Experience.length, sample.experience.length);
       if (sample.experience.length) {
         assert.equal(cv.Experience[0]?.values["Job title"], "Product Designer");
+        assert.equal(cv.Experience[0]?.values.Location, "");
+        assert.equal(cv.Experience[0]?.values["Start date"], "Apr 2021");
+        assert.equal(cv.Experience[0]?.values["End date"], "May 2024");
         assert.equal(cv.Experience[0]?.values.Description, "Improved the city route planner.");
       }
 
