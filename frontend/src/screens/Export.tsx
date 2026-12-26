@@ -109,7 +109,7 @@ export function Export(props: Workspace & { back: () => void }) {
     </div>
   );
   const changeList = (
-    <div className={list ? "" : "max-[960px]:hidden"}>
+    <div id="export-changes" className={list ? "" : "max-[960px]:hidden"}>
       {!changes.length && <p className="pt-2 pb-4.5 text-[#52625d]">No edits since import.</p>}
       {changes.map((change) => (
         <section
@@ -120,7 +120,7 @@ export function Export(props: Workspace & { back: () => void }) {
             <b>{change.label}</b>
             {!change.removed && !change.pageSettings && (
               <Button
-                className="shrink-0 justify-end focus-visible:-outline-offset-3!"
+                className="shrink-0 focus-visible:-outline-offset-3! max-[960px]:scroll-mt-24"
                 aria-label={`Edit ${change.label.replace(change.field, change.field.toLowerCase()).replace(" · ", " at ")}`}
                 onClick={() => (change.manage ? setManaging(true) : edit(change))}
               >
@@ -167,6 +167,7 @@ export function Export(props: Workspace & { back: () => void }) {
           </Button>
           <Button
             className="text-sm text-[#162d27] min-[960px]:hidden"
+            aria-haspopup="dialog"
             onClick={() => preview.open("Text")}
           >
             <BookOpen className="@max-[21rem]/screen:hidden" />
@@ -182,6 +183,7 @@ export function Export(props: Workspace & { back: () => void }) {
               {info}
               <Button
                 className="shrink-0 gap-1 text-sm whitespace-nowrap min-[960px]:hidden"
+                aria-controls="export-changes"
                 aria-expanded={list}
                 onClick={() => {
                   setFeedback("");
@@ -206,7 +208,7 @@ export function Export(props: Workspace & { back: () => void }) {
             >
               <Sources {...props} preview={preview} />
               {problem && (
-                <div id="export-issue" tabIndex={-1} className={notice}>
+                <div id="export-issue" tabIndex={-1} className={`${notice} max-[960px]:scroll-mt-24`}>
                   {problem.kind === "check"
                     ? "Check the missing end date before downloading."
                     : problem.message}
@@ -224,6 +226,7 @@ export function Export(props: Workspace & { back: () => void }) {
                 <b className="min-[960px]:hidden">{count} since import</b>
                 <Button
                   className="shrink-0 text-sm focus-visible:-outline-offset-3! max-[960px]:hidden"
+                  aria-controls="export-changes"
                   aria-expanded={show}
                   onClick={() => setShow(!show)}
                 >

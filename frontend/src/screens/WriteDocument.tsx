@@ -152,9 +152,11 @@ export function WriteDocument({
         "aria-label": "CV document",
         "aria-multiline": "true",
         class:
-          "relative min-h-[60vh] cursor-text whitespace-pre-wrap wrap-anywhere caret-[#087654] outline-none! [&_[data-field]]:relative [&_[data-field]]:flow-root [&_[data-field]]:min-h-[1lh] [&_[data-field]]:[counter-reset:list-item] [&_[data-field]:has(>p:only-child>br:only-child)]:before:pointer-events-none [&_[data-field]:has(>p:only-child>br:only-child)]:before:absolute [&_[data-field]:has(>p:only-child>br:only-child)]:before:font-normal [&_[data-field]:has(>p:only-child>br:only-child)]:before:text-[#799086] [&_[data-field]:has(>p:only-child>br:only-child)]:before:content-[attr(data-field)] [&_p:not([data-list=number])]:[counter-set:list-item_0] [&_p[data-list]]:ml-7 [&_p[data-list]]:list-item [&_p[data-list=bullet]]:list-disc [&_p[data-list=number]]:list-decimal [&_p]:marker:text-(--accent) [&_u]:underline-offset-2 [&_strong]:font-bold",
+          "relative min-h-[60vh] cursor-text whitespace-pre-wrap wrap-anywhere caret-[#087654] [&_[data-field]]:relative [&_[data-field]]:flow-root [&_[data-field]]:min-h-[1lh] [&_[data-field]]:[counter-reset:list-item] [&_[data-field]:has(>p:only-child>br:only-child)]:before:pointer-events-none [&_[data-field]:has(>p:only-child>br:only-child)]:before:absolute [&_[data-field]:has(>p:only-child>br:only-child)]:before:font-normal [&_[data-field]:has(>p:only-child>br:only-child)]:before:italic [&_[data-field]:has(>p:only-child>br:only-child)]:before:content-[attr(data-field)] [&_p:not([data-list=number])]:[counter-set:list-item_0] [&_p[data-list]]:ml-7 [&_p[data-list]]:list-item [&_p[data-list=bullet]]:list-disc [&_p[data-list=number]]:list-decimal [&_p]:marker:text-(--accent) [&_u]:underline-offset-2 [&_strong]:font-bold",
       },
       handleDOMEvents: {
+        keydown: (_view, event) => event.target instanceof HTMLButtonElement,
+        keypress: (_view, event) => event.target instanceof HTMLButtonElement,
         mousedown(_view, event) {
           if (event.target instanceof Element && event.target.closest("[data-detail]"))
             event.preventDefault();
@@ -211,10 +213,10 @@ export function WriteDocument({
     editor.updateState(next);
     setState(next);
   }, [draft.template]);
-  function run(command: Command) {
+  function run(command: Command, focus: "editor" | "control" = "editor") {
     const editor = view.current;
     if (!editor) return;
-    editor.focus();
+    if (focus === "editor") editor.focus();
     command(editor.state, editor.dispatch, editor);
   }
   return (

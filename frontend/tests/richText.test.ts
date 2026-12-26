@@ -170,7 +170,9 @@ test("paragraph alignment works independently of text marks, including empty lin
   assert.equal(readText(state.doc).formatting?.[1]?.align, "right");
   apply(state.tr.setSelection(new AllSelection(state.doc)));
   assert.equal(selectedStyle(state).align, undefined);
+  assert.equal(selectedStyle(state).mixedAlign, true);
   setAlignment("left")(state, apply);
+  assert.equal(selectedStyle(state).mixedAlign, undefined);
   assert.deepEqual(
     readText(state.doc).formatting?.map((line) => line.align),
     ["left", "left", "left"],

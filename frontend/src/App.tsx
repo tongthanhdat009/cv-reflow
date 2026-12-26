@@ -8,7 +8,7 @@ import { Review } from "./screens/Review";
 import { reviewSources } from "./screens/Sources";
 import { type PdfSelection, Upload } from "./screens/Upload";
 import { wait, workspace as workspaceWidth } from "./layout";
-import { Button, Confirm, focusOn, Header, Modal, Questions } from "./ui";
+import { Button, Confirm, Header, Modal, Questions } from "./ui";
 import { useDraft } from "./useDraft";
 
 function path() {
@@ -62,7 +62,6 @@ export function App() {
     setTarget(focus);
     setStep(next);
     navigate(next, replace);
-    if (!focus && requested !== step) focusOn("heading");
   }
   function openUpload(pdf: PdfSelection) {
     if (step !== "Upload") go("Upload");
@@ -77,7 +76,6 @@ export function App() {
     setSelectedItem(undefined);
     setStep(next ? "Review" : "Upload");
     navigate(next ? "Review" : "Upload");
-    if (next) focusOn("heading");
   }
   const syncHistory = useEffectEvent(() => {
     const next = resumeLatest.current && status === "saved" ? draft?.step : path();
@@ -96,10 +94,14 @@ export function App() {
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
   }, [loading]);
+  const focusHeading = useEffectEvent(() => {
+    if (!target) document.getElementById("heading")?.focus({ preventScroll: true });
+  });
   useEffect(() => {
     document.title = step === "Upload" ? "CV Reflow · Edit your CV from a PDF" : `${step} · CV Reflow`;
     if (shell.current) shell.current.scrollTop = 0;
     window.scrollTo(0, 0);
+    focusHeading();
   }, [step]);
   useEffect(() => {
     const viewport = window.visualViewport;

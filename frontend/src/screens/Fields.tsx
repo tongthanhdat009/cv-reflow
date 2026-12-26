@@ -124,7 +124,7 @@ function Calendar({
 }
 
 const control =
-  "block w-full rounded-[9px] border border-[#bdcdc4] bg-[#fcfdfc] px-3 text-[#142e27] shadow-[0_1px_2px_#133e3308] transition-colors hover:border-[#7f9e8e] focus:border-[#087654] focus:bg-white focus:ring-3 focus:ring-[#d6f1e5] focus:outline-none! aria-invalid:border-[#b73d25] aria-invalid:focus:ring-[#ffe0d5] disabled:bg-[#f0f3ef] disabled:text-[#52625d] min-[760px]:text-[0.9375rem]";
+  "block w-full rounded-[9px] border border-[#bdcdc4] bg-[#fcfdfc] px-3 text-[#142e27] placeholder:text-[#52625d] shadow-[0_1px_2px_#133e3308] transition-colors hover:border-[#7f9e8e] focus:border-[#087654] focus:bg-white focus:ring-3 focus:ring-[#d6f1e5] focus:outline-none! aria-invalid:border-[#b73d25] aria-invalid:focus:ring-[#ffe0d5] disabled:bg-[#f0f3ef] disabled:text-[#52625d] min-[760px]:text-[0.9375rem]";
 
 interface Props {
   row: Row;

@@ -133,7 +133,7 @@ export function Header({
         </nav>
         <div className="flex items-center justify-end gap-1 text-sm @max-[17rem]/screen:flex-wrap @max-[17rem]/screen:gap-0 @max-[17rem]/screen:[&_[role=status]]:whitespace-nowrap @max-[17rem]/screen:[&_[role=status]]:text-[0.7rem] min-[760px]:gap-3 min-[760px]:text-[0.9375rem] min-[1200px]:gap-6">
           {status}
-          <Button className="font-normal text-inherit" aria-label="Help" onClick={help}>
+          <Button className="font-normal text-inherit" aria-label="Help" aria-haspopup="dialog" onClick={help}>
             <CircleHelp />
             <span className={status ? "max-[760px]:hidden" : "@max-[17rem]/screen:hidden"}>Help</span>
           </Button>
@@ -298,6 +298,7 @@ export function FileLabel({
           className,
         )}
         aria-label={`File details for ${draft.name}`}
+        aria-haspopup="dialog"
         title={draft.name}
         onClick={() => setDetails(true)}
       >

@@ -117,7 +117,7 @@ export function ManageSections({
           </Button>
           <input
             id={`title-${id}`}
-            className={`min-h-11 min-w-0 flex-1 rounded-lg border border-[#70837a] px-2 aria-invalid:border-[#992f1c] ${hidden ? "bg-[#f0f3ef] text-[#52625d]" : ""}`}
+            className={`min-h-11 min-w-11 flex-1 rounded-lg border border-[#70837a] px-2 placeholder:text-[#52625d] aria-invalid:border-[#992f1c] ${hidden ? "bg-[#f0f3ef] text-[#52625d]" : ""}`}
             aria-label={`Section name · ${name}`}
             aria-invalid={!!error}
             aria-describedby={error ? `error-${id}` : undefined}
