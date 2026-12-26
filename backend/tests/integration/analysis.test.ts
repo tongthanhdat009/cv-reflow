@@ -279,12 +279,14 @@ test("inline employers appear once while job titles keep their qualifiers", () =
     { ...job, role: "Frontend Developer", company: "Lotus Studio", roleBeforeStart: true },
     { ...job, role: "Web Developer, River Labs", company: "River Labs", dateLine: 3 },
     { ...job, role: "Lead", company: "Studio", roleBeforeStart: true, dateLine: 4 },
+    { ...job, role: "Developer", company: "Lotus Studio", roleBeforeStart: true, dateLine: 5 },
   ];
   const lines = [
     "Lan",
     "Frontend Developer, Lotus Studio Apr 2024",
     "Web Developer, River Labs Apr 2024",
     "Lead, Design Studio Apr 2024",
+    "Developer | Lotus Studio | Apr 2024",
   ];
   const { cv } = parseAnalysis(JSON.stringify({ ...model, experience, unplaced: [] }), [lines]);
   assert.deepEqual(
@@ -293,6 +295,7 @@ test("inline employers appear once while job titles keep their qualifiers", () =
       ["Frontend Developer", "Lotus Studio"],
       ["Web Developer", "River Labs"],
       ["Lead, Design Studio", "Studio"],
+      ["Developer", "Lotus Studio"],
     ],
   );
 });

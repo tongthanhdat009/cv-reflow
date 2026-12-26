@@ -192,9 +192,12 @@ function repeatsPeriod(location: string, start: string, end: string) {
 }
 
 function roleWithoutCompany(role: string, company: string) {
-  if (!company || role.slice(-company.length).toLowerCase() !== company.toLowerCase()) return role;
-  const prefix = role.slice(0, -company.length).trimEnd();
-  if (!/(?:[,|·–—]|\s-)$/.test(prefix)) return role;
+  if (!company) return role;
+  const separator = /(?:[,|·–—]|\s-)$/;
+  const heading = role.replace(separator, "").trimEnd();
+  if (heading.slice(-company.length).toLowerCase() !== company.toLowerCase()) return role;
+  const prefix = heading.slice(0, -company.length).trimEnd();
+  if (!separator.test(prefix)) return role;
   return prefix.slice(0, -1).trimEnd() || role;
 }
 
