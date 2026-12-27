@@ -442,9 +442,7 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
               {state.kind !== "reading" && (
                 <p className="mt-1 max-w-[493px] text-[.8125rem] leading-relaxed tracking-[-.005em] text-[#486457] max-[900px]:mx-auto min-[540px]:mt-3">
                   <span className="max-[900px]:hidden">Or drop a file here · </span>Selectable text · PDF
-                  up to 5 MB
-                  <br />
-                  Codex analyzes your CV via NVIDIA NIM.{" "}
+                  up to 5 MB{" "}
                   <button
                     type="button"
                     className="inline-flex min-h-11 cursor-pointer items-center rounded-sm font-semibold text-[#095943] underline underline-offset-2"
