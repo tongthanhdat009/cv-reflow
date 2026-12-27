@@ -21,7 +21,7 @@ export function Companies() {
     const hover = window.matchMedia("(hover: hover)");
     const animation = row.animate(
       [{ transform: "translateX(0)" }, { transform: "translateX(-50%)" }],
-      { duration: 40000, iterations: Infinity },
+      { duration: 36000, iterations: Infinity },
     );
     animation.pause();
     let visible = false;
@@ -57,24 +57,24 @@ export function Companies() {
   }, []);
 
   return (
-    <section aria-labelledby="companies-title" className={landingWidth}>
-      <div className="border-b border-[#dce5df] py-7 sm:py-9">
+    <section aria-labelledby="companies-title" className="border-b border-[#0c1a78]/15">
+      <div className={`${landingWidth} grid items-center gap-2 py-3.5 min-[720px]:grid-cols-[auto_minmax(0,1fr)] min-[720px]:gap-7 min-[720px]:py-6 lg:gap-10`}>
         <h2
           id="companies-title"
-          className="text-center font-semibold tracking-tight text-[#314e43] sm:text-lg"
+          className="text-center font-['Spectral',Georgia,serif] text-[1.325rem] leading-[1.03] font-medium tracking-[-.04em] min-[720px]:border-r min-[720px]:border-[#0c1a78]/20 min-[720px]:pr-8 min-[720px]:text-left min-[720px]:text-[1.55rem] lg:pr-11 lg:text-[1.8rem]"
         >
-          Our users have been hired at
+          Where will you <em className="font-semibold min-[720px]:block">apply next?</em>
         </h2>
-        <div className="mt-4 overflow-hidden motion-safe:mask-x-from-95% sm:mt-6">
+        <div className="overflow-hidden motion-safe:mask-x-from-92%">
           <div
             ref={track}
-            className="flex w-max saturate-75 motion-reduce:w-full motion-reduce:transform-none!"
+            className="flex w-max motion-reduce:w-full motion-reduce:transform-none!"
           >
             {[false, true].map((duplicate) => (
               <ul
                 key={duplicate ? "copy" : "original"}
                 aria-hidden={duplicate}
-                className="flex shrink-0 items-center justify-center gap-x-7 gap-y-4 motion-safe:gap-x-10 motion-safe:px-5 sm:motion-safe:gap-x-18 sm:motion-safe:px-9 motion-reduce:w-full motion-reduce:flex-wrap motion-reduce:aria-hidden:hidden"
+                className="flex shrink-0 items-center justify-center gap-x-6 gap-y-4 motion-safe:gap-x-11 motion-safe:px-5.5 sm:motion-safe:gap-x-18 sm:motion-safe:px-9 motion-reduce:w-full motion-reduce:flex-wrap motion-reduce:aria-hidden:hidden"
               >
                 {companies.map(({ name, width }) => (
                   <li key={name}>

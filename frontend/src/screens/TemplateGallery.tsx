@@ -5,17 +5,24 @@ import {
   ChevronLeft,
   ChevronRight,
   FileUp,
-  ScanSearch,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
 import { categories, templates, templateIds, type TemplateId } from "../cv/templates";
 import { Button, Modal } from "../ui";
-import { CarouselArrows, CarouselPages, useCarousel } from "./Carousel";
-import { landingWidth, sectionTitle } from "./Landing";
+import { CarouselArrows, CarouselPages, navigationButton, useCarousel } from "./Carousel";
+import { landingWidth, sectionTitle, uploadButton } from "./Landing";
 
 const filters = ["All", ...categories] as const;
 export type Category = (typeof filters)[number];
+
+const paperBackdrop =
+  "rounded-lg bg-linear-to-br from-white/20 to-amber-900/5 ring-1 ring-amber-950/5 ring-inset";
+const paper =
+  "bg-white shadow-[1px_2px_2px_#33251124,5px_8px_12px_-4px_#33251138] ring-1 ring-amber-950/5";
+const primaryAction = `${uploadButton} [&_svg]:size-5`;
+const alternateAction =
+  "min-h-12 rounded-xl border border-[#0c1a78]/30 bg-transparent font-semibold text-[#0c1a78] hover:border-[#0c1a78] hover:bg-[#fff1ba] hover:text-[#0c1a78] [&_svg]:size-5";
 
 interface Props {
   category: Category;
@@ -34,8 +41,8 @@ function TemplateSheet({ id }: { id: TemplateId }) {
   const template = templates[id];
   const label = zoomed ? "Fit template to screen" : "Zoom in on template";
   return (
-    <div className={`@container relative min-w-0 rounded-xl p-3 min-[760px]:p-6 ${template.background}`}>
-      <div className="h-[min(141.51cqw,max(220px,calc(var(--vh)-360px)))] overflow-auto rounded-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#087654] min-[760px]:h-[min(141.51cqw,max(290px,calc(var(--vh)-192px)))]">
+    <div className={`@container relative min-w-0 p-3 min-[760px]:p-6 ${paperBackdrop} ${template.background}`}>
+      <div className="h-[min(141.51cqw,max(220px,calc(var(--vh)-360px)))] overflow-auto focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#102bea] min-[760px]:h-[min(141.51cqw,max(290px,calc(var(--vh)-192px)))]">
         <button
           type="button"
           className={`mx-auto block focus-visible:outline-none! ${zoomed ? "w-[920px] cursor-zoom-out" : "h-full w-full cursor-zoom-in"}`}
@@ -47,15 +54,46 @@ function TemplateSheet({ id }: { id: TemplateId }) {
             alt={`${template.name} example CV · ${template.role}`}
             width={1060}
             height={1500}
-            className={`mx-auto bg-white shadow-[0_6px_25px_#163c3026] ${zoomed ? "w-full" : "h-full w-auto"}`}
+            className={`mx-auto ${paper} ${zoomed ? "w-full" : "h-full w-auto"}`}
             src={`/templates/${id}.webp`}
           />
-          <span className="absolute right-1.5 bottom-1.5 grid size-11 place-items-center rounded-full border border-[#b7ccc1] bg-white text-[#103e32] shadow-sm hover:bg-[#103e32] hover:text-white min-[760px]:right-3 min-[760px]:bottom-3">
+          <span className="absolute right-2 bottom-2 grid size-11 place-items-center rounded-full border border-[#0c1a78]/30 bg-[#fffdf7] shadow-sm hover:bg-[#ffdf78] min-[760px]:right-4 min-[760px]:bottom-4">
             {zoomed ? <ZoomOut size={21} /> : <ZoomIn size={21} />}
           </span>
         </button>
       </div>
     </div>
+  );
+}
+
+function TemplateCard({ id }: { id: TemplateId }) {
+  const { name, role, background } = templates[id];
+  return (
+    <>
+      <span className={`block w-full overflow-hidden p-[8%] ${paperBackdrop} ${background}`}>
+        <img
+          alt=""
+          width={1060}
+          height={1500}
+          loading="lazy"
+          src={`/templates/${id}.webp`}
+          className={`w-full motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:-rotate-2 motion-safe:group-focus-visible:-translate-y-1 ${paper}`}
+        />
+      </span>
+      <span className="mt-4 flex w-full items-start justify-between gap-2 px-1">
+        <span>
+          <span className="block text-xl leading-tight font-semibold tracking-[-.035em] group-hover:text-[#102bea]">
+            {name}
+          </span>
+          <span className="mt-1 block text-sm text-[#484963]">{role}</span>
+        </span>
+        <ArrowUpRight
+          size={21}
+          strokeWidth={1.7}
+          className="shrink-0 group-hover:text-[#102bea] motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5"
+        />
+      </span>
+    </>
   );
 }
 
@@ -87,29 +125,32 @@ export function TemplateGallery({
       aria-labelledby="templates-title"
       aria-roledescription="carousel"
       tabIndex={-1}
-      className={`${landingWidth} pt-10 pb-6 min-[900px]:pt-14 min-[900px]:pb-10`}
+      className={`${landingWidth} bg-[#fffdf7] pt-14 pb-9 text-[#0c1a78] min-[900px]:pt-20 min-[900px]:pb-14 [&_dialog]:border-[#0c1a78]/10 [&_dialog]:bg-[#fffdf7] [&_dialog]:backdrop:bg-[#080e44]/50 [&_dialog]:backdrop:backdrop-blur-xs [&_dialog_button[aria-label=Close]]:text-[#0c1a78] [&_dialog_button[aria-label=Close]:hover]:bg-[#fff1ba]`}
       onFocus={(event) => setReadingControls(event.target.matches(":focus-visible"))}
       onKeyDown={() => setReadingControls(true)}
       onBlur={() => setReadingControls(false)}
     >
       <fieldset
-        className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-4 min-[1140px]:grid-cols-[minmax(0,1fr)_auto_auto] min-[1140px]:gap-x-4 min-[1280px]:gap-x-8"
+        className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-3 min-[1200px]:grid-cols-[1fr_auto_auto] min-[1200px]:gap-x-6"
         aria-label="Template filters and navigation"
       >
         <h2
           id="templates-title"
-          className={`${sectionTitle} max-[380px]:text-xl min-[380px]:max-[490px]:text-2xl`}
+          className={`${sectionTitle} col-start-1 row-start-1 max-[540px]:text-[clamp(1.625rem,9vw,2.75rem)]`}
         >
           CV templates
         </h2>
+        <p className="col-span-full row-start-2 text-pretty text-[#484963] min-[1200px]:col-span-1">
+          Open a template to try it with a sample or your own PDF.
+        </p>
         <fieldset
-          className="flex flex-wrap gap-1 max-[1140px]:col-span-full max-[1140px]:row-start-2 min-[760px]:gap-2"
+          className="col-span-full row-start-3 flex min-w-0 flex-wrap gap-x-1 min-[1200px]:col-span-1 min-[1200px]:col-start-2 min-[1200px]:row-span-2 min-[1200px]:row-start-1"
           aria-label="Filter templates"
         >
           {filters.map((name) => (
             <Button
               key={name}
-              className="rounded-full border border-[#dae3dd] px-3.5 text-sm font-[520] text-[#31493f] hover:border-[#98b5a6] aria-pressed:border-[#103e32] aria-pressed:bg-[#103e32] aria-pressed:text-white min-[760px]:px-5"
+              className="rounded-lg px-3 text-sm font-medium text-[#0c1a78] hover:bg-[#fff1ba] hover:text-[#0c1a78] aria-pressed:bg-[#ffdf78] sm:px-4"
               aria-pressed={category === name}
               onClick={() => onCategoryChange(name)}
             >
@@ -117,11 +158,11 @@ export function TemplateGallery({
             </Button>
           ))}
         </fieldset>
-        <div className="flex items-center gap-1 min-[490px]:gap-2 min-[1140px]:has-[button]:border-l min-[1140px]:border-[#d6e0da] min-[1140px]:has-[button]:pl-4 min-[1280px]:has-[button]:pl-6">
+        <div className="col-start-2 row-start-1 flex items-center gap-2 sm:gap-3 min-[1200px]:col-start-3 min-[1200px]:row-span-2">
           <span className="sr-only" role="status" aria-atomic="true">
             {requestedPage === first && `${category} templates ${range}`}
           </span>
-          <CarouselArrows item="template" carousel={carousel} />
+          <CarouselArrows carousel={carousel} />
         </div>
       </fieldset>
       <div
@@ -141,55 +182,36 @@ export function TemplateGallery({
               disabled={disabled}
               aria-label={`Preview ${template.name} template for ${template.role}`}
               aria-haspopup="dialog"
-              className="group flex min-w-0 cursor-pointer snap-start flex-col rounded-[15px] text-left focus-visible:-outline-offset-3! disabled:cursor-default"
+              className="group flex min-w-0 cursor-pointer snap-start flex-col items-start rounded-lg pb-2 text-left focus-visible:-outline-offset-2! focus-visible:outline-[#102bea]! disabled:cursor-default"
               onClick={() => onPreview(id)}
               onKeyDown={navigate}
             >
-              <span
-                className={`relative block aspect-[.96] w-full overflow-hidden rounded-[14px] px-[10.5%] pt-[9.5%] ${template.background}`}
-              >
-                <img
-                  alt=""
-                  width={1060}
-                  height={1500}
-                  loading="lazy"
-                  src={`/templates/${id}.webp`}
-                  className="w-full origin-top rounded-[3px] bg-white shadow-[0_5px_19px_-5px_#193d3536,0_0_1px_#193d352b] motion-safe:transition-transform motion-safe:duration-300 group-hover:-translate-y-1 group-hover:scale-[1.025] group-focus-visible:-translate-y-1"
-                />
-                <span className="absolute right-3 bottom-3 hidden size-11 place-items-center rounded-full bg-[#123d31] text-white opacity-0 shadow-md motion-safe:transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 min-[700px]:grid">
-                  <ScanSearch size={21} />
-                </span>
-              </span>
-              <span className="mt-3 flex w-full items-center justify-between gap-1 px-2 text-base font-semibold tracking-[-.03em] text-[#162d27] group-hover:text-[#087654] min-[760px]:text-lg">
-                {template.name}
-                <ArrowUpRight className="text-[#4c685d] motion-safe:transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </span>
-              <span className="mt-0.5 px-2 pb-2 text-sm text-[#52665e]">{template.role}</span>
+              <TemplateCard id={id} />
             </button>
           );
         })}
       </div>
-      <CarouselPages item="template" carousel={carousel} />
+      <CarouselPages carousel={carousel} />
       {current && preview && (
         <Modal wide title="Template preview" close={() => onPreview(undefined)}>
           <div className="grid grid-cols-1 items-center gap-3 pb-5 min-[760px]:grid-cols-[56%_1fr] min-[760px]:gap-5 min-[960px]:gap-10">
             <TemplateSheet key={preview} id={preview} />
             <div className="min-w-0 max-w-[410px] min-[760px]:pr-3">
               <div className="flex items-center justify-between gap-3">
-                <h3 className="text-3xl font-semibold tracking-[-0.04em]" aria-live="polite">
+                <h3 className={`${sectionTitle} text-[clamp(2rem,4vw,3rem)]!`} aria-live="polite">
                   {current.name}
                 </h3>
                 {ids.length > 1 && (
                   <div className="flex gap-2">
                     <Button
-                      className="rounded-full border border-[#bad0c3]"
+                      className={navigationButton}
                       aria-label="Previous template"
                       onClick={() => move(-1)}
                     >
                       <ChevronLeft />
                     </Button>
                     <Button
-                      className="rounded-full border border-[#bad0c3]"
+                      className={navigationButton}
                       aria-label="Next template"
                       onClick={() => move(1)}
                     >
@@ -198,26 +220,30 @@ export function TemplateGallery({
                   </div>
                 )}
               </div>
-              <p className="mt-1 text-sm font-medium text-[#087654]">
+              <p className="mt-2 text-sm font-semibold">
                 {current.role} · A4 · Single column
               </p>
-              <p className="mt-1.5 leading-relaxed text-[#52625d] max-[760px]:text-sm min-[760px]:mt-4">
+              <p className="mt-1.5 leading-relaxed text-[#484963] max-[760px]:text-sm min-[760px]:mt-4">
                 {current.description}
               </p>
               <div className="mt-3 flex flex-col gap-2.5 min-[760px]:mt-6">
                 {apply && (
-                  <Button variant="primary" onClick={() => apply(preview)}>
+                  <Button variant="primary" className={primaryAction} onClick={() => apply(preview)}>
                     {selected === preview ? "Preview my draft" : "Apply to my draft"} <ArrowRight />
                   </Button>
                 )}
-                <Button variant={apply ? "secondary" : "primary"} onClick={() => onChoose(preview)}>
+                <Button
+                  variant="primary"
+                  className={apply ? alternateAction : primaryAction}
+                  onClick={() => onChoose(preview)}
+                >
                   <FileUp />
                   Use with my PDF
                 </Button>
-                <Button variant="secondary" onClick={() => onSample(preview)}>
+                <Button variant="secondary" className={alternateAction} onClick={() => onSample(preview)}>
                   Try sample CV <ArrowRight />
                 </Button>
-                <p className="text-sm text-[#486457]">
+                <p className="text-sm text-[#484963]">
                   Uploaded PDFs are analyzed with Codex via NVIDIA NIM.
                 </p>
               </div>

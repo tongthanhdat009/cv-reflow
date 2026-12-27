@@ -1,13 +1,14 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, ZoomIn, Menu, X } from "lucide-react";
-import { Brand, Button, Questions } from "../ui";
+import { ArrowUp, ArrowUpRight, Menu, X } from "lucide-react";
+import { Button, Questions, Wordmark } from "../ui";
 import { page } from "../layout";
-import { useAutoAdvance } from "./useAutoAdvance";
-import { categories, templates, type TemplateId } from "../cv/templates";
 
-export const landingWidth = `${page} max-w-[1304px]`;
+export const landingWidth = `${page} max-w-[1344px]`;
+export const deskSerif = "font-display font-medium tracking-[-.064em]";
 export const sectionTitle =
-  "text-[clamp(2rem,3.1vw,2.75rem)] font-[630] leading-[1.12] tracking-[-0.055em] text-[#102f27]";
+  `${deskSerif} text-[clamp(2.5rem,5.2vw,4.5rem)] leading-[1.04] text-[#0c1a78]`;
+export const uploadButton =
+  "rounded-xl bg-[#102bea] font-semibold text-white hover:bg-[#0c1a9e] hover:text-white motion-safe:transition-[translate,background-color] motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0";
 
 export function scrollToSection(id: string, focusId?: string) {
   const section = document.getElementById(id);
@@ -21,302 +22,171 @@ export function scrollToSection(id: string, focusId?: string) {
 }
 
 const links = [
-  ["templates", "CV templates"],
+  ["templates", "Templates"],
   ["how-it-works", "How it works"],
   ["faq", "FAQ"],
 ] as const;
 
-function Navigation({ close }: { close?: () => void }) {
-  return links.map(([id, title]) => (
-    <Button
-      key={id}
-      className="justify-start px-2 text-[0.9375rem] font-medium text-[#233d35] hover:bg-transparent hover:text-[#087654] hover:underline hover:underline-offset-4"
-      onClick={() => {
-        if (!close) return scrollToSection(id);
-        close();
-        requestAnimationFrame(() => scrollToSection(id));
-      }}
-    >
-      {title}
-    </Button>
-  ));
-}
-
 export function LandingHeader({ children }: { children: ReactNode }) {
-  const [menu, setMenu] = useState(false);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
-    if (!menu) return;
-    function dismissMenu(event: KeyboardEvent) {
+    if (!open) return;
+    document.querySelector<HTMLButtonElement>("#site-menu button")?.focus({ preventScroll: true });
+    function dismiss(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
-      setMenu(false);
+      setOpen(false);
       document.getElementById("menu")?.focus();
     }
-    document.addEventListener("keydown", dismissMenu);
-    return () => document.removeEventListener("keydown", dismissMenu);
-  }, [menu]);
+    document.addEventListener("keydown", dismiss);
+    return () => document.removeEventListener("keydown", dismiss);
+  }, [open]);
+
   return (
-    <header className="border-b border-[#dce5df] bg-white" id="top" tabIndex={-1}>
-      <div
-        className={`${landingWidth} flex min-h-16 flex-wrap items-center justify-between gap-2 py-2 min-[860px]:grid min-[860px]:min-h-20 min-[860px]:grid-cols-[1fr_auto_1fr]`}
-      >
-        <Brand />
-        <nav className="hidden min-[860px]:flex min-[860px]:gap-5 min-[1100px]:gap-8" aria-label="Main">
-          <Navigation />
+    <header id="top" tabIndex={-1} className="relative z-20 text-[#111122] min-[660px]:absolute min-[660px]:inset-x-0 min-[660px]:top-0">
+      <div className="flex min-h-16 items-center gap-1 pr-2 pl-4 min-[660px]:min-h-[clamp(72px,5.7vw,108px)] min-[660px]:pr-[4%] min-[660px]:pl-[13%] min-[1040px]:gap-[2.5vw]">
+        <Wordmark />
+        <nav
+          aria-label="Main"
+          id="site-menu"
+          className={`ml-auto items-center gap-[2.5vw] ${
+            open
+              ? "flex max-[1040px]:absolute max-[1040px]:inset-x-0 max-[1040px]:top-full max-[1040px]:flex-col max-[1040px]:gap-0 max-[1040px]:border-t max-[1040px]:border-[#111122]/10 max-[1040px]:bg-[#fffdf7] max-[1040px]:p-3 max-[1040px]:shadow-lg"
+              : "hidden min-[1040px]:flex"
+          }`}
+        >
+          {links.map(([id, title]) => (
+            <Button
+              key={id}
+              onClick={() => {
+                setOpen(false);
+                scrollToSection(id);
+              }}
+              className="text-[clamp(1rem,1.35vw,1.43rem)] font-[550] text-inherit hover:bg-transparent hover:text-[#102bea] max-[1040px]:w-full"
+            >
+              {title}
+            </Button>
+          ))}
         </nav>
-        <div className="ml-auto flex items-center gap-1.5">
-          <div className="max-[540px]:hidden">{children}</div>
+        <div className="flex items-center gap-1 max-[1040px]:ml-auto">
+          {children}
           <Button
             id="menu"
-            aria-label={menu ? "Close menu" : "Open menu"}
-            className="min-[860px]:hidden"
-            aria-expanded={menu}
-            aria-controls={menu ? "mobile-links" : undefined}
-            onClick={() => setMenu(!menu)}
+            className="text-inherit hover:bg-[#fff1ba] min-[1040px]:hidden"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            aria-controls="site-menu"
+            onClick={() => setOpen(!open)}
           >
-            {menu ? <X size={24} /> : <Menu size={24} />}
+            {open ? <X size={25} /> : <Menu size={25} />}
           </Button>
         </div>
-        {menu && (
-          <nav
-            id="mobile-links"
-            className="flex basis-full flex-col border-t border-[#dce5df] pt-1 min-[860px]:hidden"
-            aria-label="Mobile"
-          >
-            <Navigation close={() => setMenu(false)} />
-          </nav>
-        )}
       </div>
     </header>
   );
 }
 
-const featured = [
-  { id: "atlas", swatch: "bg-[#183964]" },
-  { id: "sage", swatch: "bg-[#24845f]" },
-  { id: "studio", swatch: "bg-[#e17a50]" },
-] as const;
-
-const paperPositions = [
-  "-translate-x-[43%] translate-y-[5.5%] -rotate-[10deg] scale-[.85]",
-  "z-10",
-  "translate-x-[43%] translate-y-[5.5%] rotate-[10deg] scale-[.85]",
-];
-
-// Keep the center of each button on the exposed part of its sheet.
-const previewAreas = ["left-0 w-3/5", "inset-x-0", "right-0 w-3/5"];
-
-export function FeaturedTemplates({
-  preview,
-  disabled,
-}: {
-  preview: (id: TemplateId) => void;
-  disabled: boolean;
-}) {
-  const [active, setActive] = useState(1);
-  const stack = useAutoAdvance(
-    disabled ? null : active,
-    () => setActive((active + 1) % featured.length),
-    (figure, duration) => {
-      const progress = figure.querySelector("[data-progress]");
-      return progress
-        ? [progress.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], duration)]
-        : [];
-    },
-  );
-  return (
-    <figure
-      ref={stack}
-      className="mx-auto flex w-full max-w-[570px] flex-col items-center pt-7 pb-6 min-[900px]:pt-10 min-[900px]:pb-8"
-    >
-      <div className="relative isolate aspect-[1.33] w-full">
-        {featured.map(({ id }, index) => {
-          const position = (index - active + 1 + featured.length) % featured.length;
-          return (
-            <div
-              key={id}
-              className={`absolute top-0 left-[24.5%] w-[51%] rounded-[1.6%] bg-white shadow-[0_3px_6px_#0f302318,0_18px_42px_-10px_#173c3038,0_0_0_1px_#1a45311a] motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out motion-safe:hover:-translate-y-1 ${paperPositions[position]}`}
-            >
-              <img
-                alt=""
-                fetchPriority={id === "sage" ? "high" : "auto"}
-                src={`/templates/${id}.webp`}
-                width={1060}
-                height={1500}
-                className="w-full rounded-[inherit]"
-              />
-              <button
-                type="button"
-                id={`featured-${id}`}
-                disabled={disabled}
-                aria-label={`Open ${templates[id].name} sample CV`}
-                aria-haspopup="dialog"
-                className={`group absolute inset-y-0 cursor-zoom-in rounded-[inherit] ${previewAreas[position]}`}
-                onClick={() => preview(id)}
-              >
-                <span
-                  className={`absolute grid size-9 place-items-center rounded-full bg-[#103e32] text-white opacity-0 shadow-md motion-safe:transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 min-[540px]:size-10 ${position === 0 ? "top-2.5 left-2.5" : position === 1 ? "right-2.5 bottom-2.5" : "top-2.5 right-2.5"}`}
-                >
-                  <ZoomIn size={19} />
-                </span>
-              </button>
-            </div>
-          );
-        })}
-      </div>
-      <figcaption className="relative mt-4 inline-flex rounded-full border border-[#d3e1d8] bg-white p-1 shadow-[0_6px_20px_#0b392816] min-[540px]:mt-4">
-        {featured.map(({ id, swatch }, index) => (
-          <Button
-            key={id}
-            aria-label={`Show ${templates[id].name} in front`}
-            aria-pressed={index === active}
-            onClick={() => setActive(index)}
-            className="relative gap-2 overflow-hidden rounded-full px-3 text-sm text-[#314e43] aria-pressed:bg-[#103e32] aria-pressed:text-white min-[420px]:px-5"
-          >
-            <span className={`size-2.5 rounded-full ring-1 ring-white/65 ${swatch}`} />
-            {templates[id].name}
-            {index === active && (
-              <span
-                data-progress
-                className="absolute inset-x-4 bottom-1 h-0.5 origin-left rounded-full bg-[#88efbf] [transform:scaleX(0)]"
-              />
-            )}
-          </Button>
-        ))}
-      </figcaption>
-    </figure>
-  );
-}
-
-export function LandingFaq({ disabled }: { disabled: boolean }) {
+export function LandingFaq() {
   return (
     <section
       id="faq"
       tabIndex={-1}
       aria-labelledby="faq-title"
-      className={`${landingWidth} flex flex-col items-center gap-6 py-12 min-[900px]:gap-8 min-[900px]:py-20`}
+      className={`${page} grid max-w-[968px] gap-8 py-16 md:gap-12 md:py-24`}
     >
-      <h2
-        id="faq-title"
-        className="text-center text-[clamp(2.125rem,3.7vw,3.25rem)] leading-[1.05] font-[630] tracking-[-.055em] text-balance text-[#102f27]"
-      >
-        Frequently asked{" "}
-        <em className="font-[Spectral,Georgia,serif] text-[1.12em] font-semibold text-[#087654]">
-          questions
-        </em>
+      <h2 id="faq-title" className={`${sectionTitle} text-center text-balance`}>
+        Frequently asked questions
       </h2>
-      <div className="w-full max-w-4xl rounded-3xl border border-[#d3e3db] bg-[#f7faf7] px-4 shadow-[0_12px_36px_-18px_#123e3226] min-[540px]:px-7">
+      <div className="border-y border-[#0c1a78]/20 [&>div]:divide-[#0c1a78]/20 [&_summary]:text-[#101949] [&_summary:hover]:text-[#102bea] [&_summary>span]:bg-[#ffeaab] [&_summary>span]:text-[#0c1a78] [&_details[open]_summary>span]:bg-[#0c1a78] [&_details[open]_summary>span]:text-white [&_p]:text-[#454761]">
         <Questions />
       </div>
-      <Button
-        variant="secondary"
-        className="gap-3 rounded-full border-[#bdd3c8] px-5 font-semibold"
-        onClick={() => scrollToSection("top", disabled ? "cancel-read" : "choose")}
-      >
-        Back to upload <ArrowUp size={17} />
-      </Button>
     </section>
   );
 }
 
 const footerLink =
-  "justify-start rounded-sm text-left text-[0.9375rem] font-normal text-[#cbdfd5] hover:bg-transparent hover:text-white hover:underline underline-offset-4";
-const footerGroup =
-  "flex flex-col items-start [&_h3]:mb-2 [&_h3]:font-semibold [&_h3]:tracking-[-.02em]";
+  "inline-flex min-h-11 items-center justify-start gap-1.5 text-[.9375rem] font-normal tracking-[-.015em] text-[#e0e5ff] hover:bg-transparent hover:text-[#ffe18a] hover:underline hover:underline-offset-4";
 
-export function LandingFooter({
-  browse,
-  choose,
-  trySample,
-  resume,
-  disabled,
-}: {
-  browse: (category: (typeof categories)[number]) => void;
-  choose: () => void;
-  trySample: () => void;
-  resume?: () => void;
-  disabled: boolean;
-}) {
+const helpLinks = [
+  ["faq", "FAQ"],
+  ["pdf-requirements", "PDF requirements"],
+  ["file-privacy", "File privacy"],
+] as const;
+
+export function LandingFooter({ disabled, choose }: { disabled: boolean; choose: () => void }) {
   return (
-    <footer className="bg-[#0c3027] text-white [&_:focus-visible]:outline-[#9ae2bc]!">
-      <div className={landingWidth}>
-        <div className="grid grid-cols-2 gap-x-5 gap-y-8 py-10 min-[620px]:grid-cols-3 min-[900px]:grid-cols-[1.9fr_1fr_1fr_1fr] min-[900px]:py-16">
-          <div className="col-span-full min-[900px]:col-span-1">
-            <Brand inverse />
-            <p className="mt-4 max-w-[290px] text-[0.9375rem] leading-relaxed text-[#b5cfc2]">
-              Turn an existing PDF into a CV you can edit, rearrange and download.
-            </p>
-          </div>
-          <nav aria-label="CV editor" className={footerGroup}>
-            <h3>CV editor</h3>
-            {resume && (
-              <Button className={footerLink} onClick={resume} disabled={disabled}>
-                Resume draft
-              </Button>
-            )}
-            <Button className={footerLink} disabled={disabled} onClick={choose}>
-              Upload a PDF
-            </Button>
-            <Button
-              id="footer-sample"
-              className={footerLink}
-              disabled={disabled}
-              onClick={trySample}
-            >
-              Try a sample CV
-            </Button>
-            <Button className={footerLink} onClick={() => scrollToSection("how-it-works")}>
-              How it works
-            </Button>
-          </nav>
-          <nav aria-label="Template categories" className={footerGroup}>
-            <h3>Templates</h3>
-            {categories.map((category) => (
-              <Button key={category} className={footerLink} onClick={() => browse(category)}>
-                {category}
-              </Button>
-            ))}
-          </nav>
-          <nav
-            aria-label="Help"
-            className={`${footerGroup} max-[620px]:col-span-full max-[620px]:grid max-[620px]:grid-cols-2 max-[620px]:gap-x-5 max-[620px]:[&_h3]:col-span-full`}
-          >
-            <h3>Help</h3>
-            <Button className={footerLink} onClick={() => scrollToSection("pdf-requirements")}>
-              PDF requirements
-            </Button>
-            <Button className={footerLink} onClick={() => scrollToSection("edit-sections")}>
-              Adding sections
-            </Button>
-            <Button className={footerLink} onClick={() => scrollToSection("file-privacy")}>
-              File privacy
-            </Button>
-            <Button className={footerLink} onClick={() => scrollToSection("faq")}>
-              FAQ
-            </Button>
-          </nav>
+    <footer>
+      <div className="relative isolate grid min-h-[300px] place-content-center justify-items-center gap-6 overflow-hidden bg-[#ffdb6b] px-5 py-14 text-center sm:min-h-[clamp(320px,27vw,520px)]">
+        <img
+          className="absolute inset-0 -z-10 size-full object-cover object-center"
+          src="/desk-envelope.webp"
+          alt=""
+          loading="lazy"
+        />
+        <div>
+          <h2 className={`${sectionTitle} mx-auto max-w-[13ch] text-balance sm:max-w-none`}>Ready to edit your CV?</h2>
+          <p className="mt-3 font-medium tracking-tight sm:text-lg">Free to use. No account required.</p>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-[#35554b] py-5 text-sm text-[#b5cfc2]">
-          <span>© {new Date().getFullYear()} CV Reflow</span>
-          <span>Company logos and testimonials are illustrative.</span>
-          <Button
-            className="gap-2 text-sm text-white hover:bg-transparent hover:text-white hover:underline"
-            onClick={() => scrollToSection("top")}
-          >
-            Back to top <ArrowUp size={16} />
-          </Button>
+        <Button
+          className={`${uploadButton} px-7 py-4 text-lg`}
+          disabled={disabled}
+          onClick={choose}
+        >
+          Upload a PDF <ArrowUpRight size={20} />
+        </Button>
+      </div>
+      <div className="bg-[#0a155f] text-white [&_:focus-visible]:outline-[#ffe18a]!">
+        <div className={landingWidth}>
+          <div className="grid grid-cols-2 gap-x-5 gap-y-9 pt-11 pb-8 sm:py-14 min-[760px]:grid-cols-[2fr_1fr_1fr] md:gap-10 lg:py-16">
+            <div className="col-span-2 min-[760px]:col-span-1">
+              <Wordmark inverse />
+              <p className="mt-4 max-w-[33ch] leading-relaxed tracking-[-.015em] text-pretty text-[#ccd4fa]">
+                Turn your existing PDF into an editable CV and tailor it to your next role.
+              </p>
+            </div>
+            <nav aria-label="Product" className="flex flex-col items-start">
+              <h2 className="mb-2 font-semibold tracking-tight text-[#ffe18a]">Product</h2>
+              <Button className={footerLink} onClick={() => scrollToSection("templates")}>
+                CV templates
+              </Button>
+              <Button className={footerLink} onClick={() => scrollToSection("how-it-works")}>
+                How it works
+              </Button>
+              <a className={footerLink} href="/cv-reflow-sample.pdf" target="_blank" rel="noopener">
+                Sample PDF <ArrowUpRight aria-hidden="true" size={16} />
+              </a>
+            </nav>
+            <nav aria-label="Help" className="flex flex-col items-start">
+              <h2 className="mb-2 font-semibold tracking-tight text-[#ffe18a]">Help</h2>
+              {helpLinks.map(([id, label]) => (
+                <Button key={id} className={footerLink} onClick={() => scrollToSection(id)}>
+                  {label}
+                </Button>
+              ))}
+            </nav>
+          </div>
+          <div className="flex items-center gap-3 border-t border-white/20 py-5 text-sm sm:gap-8">
+            <p className="mr-auto text-[#ccd4fa]">© {new Date().getFullYear()} CV Reflow</p>
+            <a
+              href="https://github.com/tongthanhdat009/cv-reflow"
+              className={footerLink}
+              target="_blank"
+              rel="noopener"
+            >
+              GitHub <ArrowUpRight aria-hidden="true" size={16} />
+            </a>
+            <Button
+              className="group gap-3 rounded-full text-sm text-white hover:bg-transparent hover:text-[#ffe18a]"
+              aria-label="Back to top"
+              onClick={() => scrollToSection("top", disabled ? "cancel-read" : "choose")}
+            >
+              <span className="hidden sm:inline">Back to top</span>
+              <span className="grid size-11 place-items-center rounded-full border border-white/45 group-hover:border-[#ffe18a] group-hover:bg-[#ffe18a] group-hover:text-[#0a155f] motion-safe:transition-colors">
+                <ArrowUp aria-hidden="true" />
+              </span>
+            </Button>
+          </div>
         </div>
       </div>
     </footer>
-  );
-}
-
-export function BrowseButton() {
-  return (
-    <Button
-      className="gap-1 rounded-[11px] border-[#b6c9be] font-semibold hover:border-[#7a9c89] hover:bg-white max-[540px]:text-sm min-[540px]:min-h-14 min-[540px]:gap-2.5 min-[540px]:border min-[540px]:bg-white/60 min-[540px]:px-5 min-[540px]:py-2 min-[540px]:text-[#15392f] min-[1080px]:px-6"
-      onClick={() => scrollToSection("templates")}
-    >
-      Browse templates <ArrowDown size={18} />
-    </Button>
   );
 }

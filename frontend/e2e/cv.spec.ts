@@ -86,10 +86,7 @@ test("upload, review, edit, restore and download a Vietnamese CV", async ({ page
   });
   await page.goto("/");
   await expect(button("Choose PDF")).toBeVisible();
-  const companies = page.getByRole("region", { name: "Our users have been hired at" });
-  await expect(companies.getByRole("img")).toHaveCount(8);
-  await expect(companies).toBeVisible();
-  await expect(companies.getByRole("img", { name: "Airbnb" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Browse templates" })).toBeVisible();
   await checkScreen(page, "Upload");
   await tabTo(page, button("Choose PDF"));
   const [chooser] = await Promise.all([

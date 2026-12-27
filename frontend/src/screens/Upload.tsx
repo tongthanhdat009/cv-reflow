@@ -1,30 +1,28 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import {
   ArrowRight,
-  ArrowUpRight,
+  FilePlus2,
   LoaderCircle,
   ScanText,
   Trash2,
-  Upload as UploadIcon,
+  CloudUpload,
 } from "lucide-react";
 import { type Draft, newDraft, shortName } from "../cv/model";
 import { AnalysisFailure, type AnalysisStage, analysisStages } from "../pdf/analysis";
-import { templateIds, templates, type TemplateId } from "../cv/templates";
+import { templates, type TemplateId } from "../cv/templates";
 import type { DraftStatus } from "../useDraft";
 import { sampleDraft } from "../cv/sample";
 import { Button, Confirm, FileLabel, focusOn } from "../ui";
-import { Companies } from "./Companies";
 import {
-  BrowseButton,
-  FeaturedTemplates,
+  deskSerif,
+  uploadButton,
   LandingFooter,
   LandingFaq,
   LandingHeader,
-  landingWidth,
-  scrollToSection,
 } from "./Landing";
 import { type Category, TemplateGallery } from "./TemplateGallery";
-import { Testimonials } from "./Testimonials";
+import { Companies } from "./Companies";
+import { LayoutComparison } from "./LayoutComparison";
 import { Workflow } from "./Workflow";
 
 async function templateDraft(template: TemplateId) {
@@ -53,7 +51,7 @@ function AnalysisProgress({ stage }: { stage: AnalysisStage }) {
   const label = stageLabels[stage];
   return (
     <div className="grid w-full gap-2 pt-0.5 text-left">
-      <p role="status" className="text-sm font-medium tracking-tight text-[#113c30]">
+      <p role="status" className="text-sm font-medium tracking-tight text-[#10223d]">
         {label}
       </p>
       <div
@@ -68,7 +66,7 @@ function AnalysisProgress({ stage }: { stage: AnalysisStage }) {
         {analysisStages.map((name, index) => (
           <span
             key={name}
-            className={`h-1.5 flex-1 rounded-full motion-safe:transition-colors ${index < current ? "bg-[#087654]" : index === current ? "bg-[#22ac7b] motion-safe:animate-pulse" : "bg-[#dcebe2]"}`}
+            className={`h-1.5 flex-1 rounded-full motion-safe:transition-colors ${index < current ? "bg-[#184ad9]" : index === current ? "bg-[#4374eb] motion-safe:animate-pulse" : "bg-[#d8e4fa]"}`}
           />
         ))}
       </div>
@@ -98,7 +96,8 @@ const advice: Record<string, string> = {
     "Upload a CV with selectable text that includes your education, skills or work experience.",
   "This looks like a job posting.":
     "Choose your CV so we can import your experience, education and skills.",
-  "We couldn’t identify a CV.": "Choose a PDF that describes your education, projects or work history.",
+  "We couldn’t identify a CV.":
+    "Choose a PDF that describes your education, projects or work history.",
   "Unlock your PDF first.": "Save an unlocked copy and choose it again.",
   "This PDF is too long.": "Choose a shorter PDF with only the pages relevant to your CV.",
 };
@@ -149,7 +148,6 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
         template,
         advice: detail ?? advice[reason] ?? "Save a new copy of the PDF and try again.",
       });
-      focusOn("choose");
     }
     if (selection && selection.length !== 1)
       return fail("Choose one PDF.", "Drop a single file at a time.");
@@ -169,7 +167,6 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
       template,
       progress: "upload",
     });
-    focusOn("cancel-read");
     try {
       const next = file
         ? await (await import("../pdf/read")).readPdf(file, signal, (progress) => {
@@ -184,7 +181,8 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
       else replace(next);
     } catch (error) {
       if (signal.aborted) return;
-      if (!file) return fail("Couldn’t prepare the sample.", "Check your connection and try again.");
+      if (!file)
+        return fail("Couldn’t prepare the sample.", "Check your connection and try again.");
       if (error instanceof AnalysisFailure)
         return fail(
           error.message,
@@ -229,39 +227,40 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
   function drop(e: DragEvent) {
     e.preventDefault();
     setDrag(false);
-    if (e.dataTransfer.files.length) void onFiles.current(Array.from(e.dataTransfer.files));
+    if (state.kind !== "reading" && e.dataTransfer.files.length)
+      void onFiles.current(Array.from(e.dataTransfer.files));
   }
-  const working = state.kind === "reading" || state.kind === "error";
-  const mobileSample = (
-    <Button
-      className="gap-1 text-sm font-semibold min-[540px]:hidden"
-      disabled={state.kind === "reading"}
-      id="sample"
-      onClick={() => void start()}
-    >
-      Try a sample CV
-      <ArrowUpRight size={16} />
-    </Button>
-  );
+  const busy = state.kind === "reading";
+  const failure = state.kind === "error" ? state : undefined;
+  const working = busy || !!failure;
+  const uploadPanel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!busy && !failure) return;
+    const action = document.getElementById(busy ? "cancel-read" : "choose");
+    action?.focus({ preventScroll: true });
+    uploadPanel.current?.scrollIntoView({ block: "nearest" });
+  }, [busy, failure]);
   return (
-    <>
+    <div className="relative overflow-x-clip bg-[#fffdf7] text-[#0c1a78] [&_:focus-visible]:outline-[#102bea]">
       <LandingHeader>
         <Button
           id="header-sample"
-          disabled={state.kind === "reading"}
-          className="gap-2 rounded-full border border-[#bbcfc3] bg-white px-5 text-[0.9375rem] font-[570] text-[#143d31]"
-          onClick={() => (draft ? resume() : void start(undefined, undefined, "header-sample"))}
+          disabled={busy}
+          className="text-[clamp(1rem,1.35vw,1.43rem)] font-[550] text-inherit hover:bg-transparent hover:text-[#102bea] max-[660px]:px-2 max-[660px]:text-sm max-[360px]:px-0"
+          onClick={() => void start(undefined, undefined, "header-sample")}
+          aria-label="Try a sample CV"
         >
-          {draft ? "Resume draft" : "Try a sample CV"} <ArrowUpRight size={17} />
+          <span className="max-[660px]:hidden">Try a sample</span>
+          <span className="min-[660px]:hidden">Try sample</span>
         </Button>
       </LandingHeader>
-      <main className="bg-white">
+      <main>
         <section
           aria-label="Upload PDF"
-          className="relative isolate overflow-hidden border-b border-[#d8e6dd] bg-[#f5faf5] bg-[radial-gradient(ellipse_52%_105%_at_76%_68%,#cff3df,transparent)] max-[900px]:bg-[radial-gradient(ellipse_88%_50%_at_50%_83%,#cff3df,transparent)]"
+          className="relative isolate overflow-hidden bg-[#ffda79]"
           onDragOver={(event) => {
             event.preventDefault();
-            setDrag(event.dataTransfer.types.includes("Files"));
+            if (!busy) setDrag(event.dataTransfer.types.includes("Files"));
           }}
           onDragLeave={(event) => {
             if (
@@ -273,53 +272,45 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
           }}
           onDrop={drop}
         >
-          {drag && (
-            <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-[inherit] border-2 border-[#095943] bg-[#e6f2ea] font-semibold text-[#095943]">
-              Drop your PDF here
-            </div>
-          )}
-
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(#3e866e40_1px,transparent_1px)] bg-size-[17px_17px] mask-[linear-gradient(to_right,transparent_36%,black_70%)] max-[900px]:mask-[linear-gradient(to_bottom,transparent_35%,black_88%)]"
-          />
-          <div
-            className={`${landingWidth} grid items-center justify-center gap-0 max-[900px]:max-w-[650px] min-[900px]:grid-cols-[49%_51%]`}
-          >
-            <div className="relative z-1 min-w-0 pt-6 max-[900px]:text-center min-[540px]:pt-12 min-[900px]:pt-10 min-[900px]:pb-8">
+          <div className="@container relative left-1/2 grid w-full -translate-x-1/2 grid-rows-[25fr_minmax(min-content,56fr)_19fr] max-[660px]:-mb-[16%] min-[660px]:min-w-[1130px] min-[660px]:grid-rows-[25fr_minmax(min-content,63fr)_12fr]">
+            <picture className="pointer-events-none absolute inset-0 -z-10 select-none">
+              <source media="(width < 660px)" srcSet="/desk-mobile.webp" />
+              <img src="/desk.webp" alt="" fetchPriority="high" className="size-full" />
+            </picture>
+            <div className="row-start-2 mx-auto flex min-h-[max(322px,86cqw)] w-[72%] max-w-[700px] flex-col justify-center min-[660px]:min-h-[min(35.44cqw,661px)] min-[660px]:w-[39%] min-[660px]:text-center">
               <h1
-                className="text-[clamp(2.375rem,12vw,4.75rem)] leading-[1.05] font-[640] tracking-[-.061em] text-[#0c3027] min-[900px]:text-[clamp(3.25rem,5.75vw,5.125rem)]"
+                className={`${deskSerif} leading-[.95] min-[660px]:text-[min(6.45cqw,7.25rem)] min-[660px]:leading-[1.02] ${working ? "text-[10.5cqw]" : "text-[14.6cqw]"}`}
                 id="heading"
                 tabIndex={-1}
               >
-                Tailor your CV
-                <br />
-                <em className="font-[Spectral,Georgia,serif] text-[1.115em] leading-[1] font-semibold tracking-[-.062em] text-[#086848]">
-                  to the{" "}
-                  <span className="relative inline-block after:absolute after:inset-x-0 after:bottom-[.05em] after:-z-1 after:h-[.105em] after:-rotate-2 after:rounded-[90%_30%_70%_45%] after:bg-[#a2e7bd]">
-                    role.
-                  </span>
-                </em>
+                Pick up where <span className="min-[660px]:block">you left off.</span>
               </h1>
-              <p className="mt-3 mb-5 max-w-[490px] tracking-[-.015em] text-[#405c51] max-[540px]:text-balance max-[900px]:mx-auto min-[540px]:mt-4 min-[540px]:mb-6 min-[540px]:text-lg min-[540px]:leading-[1.55] min-[900px]:mt-5 min-[900px]:mb-7 min-[1200px]:text-xl">
-                Upload a PDF,{" "}
-                <span className="min-[540px]:hidden">reorder your experience</span>
-                <span className="max-[540px]:hidden">put your most relevant experience first</span>{" "}
-                and choose from {templateIds.length} CV templates.
-              </p>
+              {!working && (
+                <p className={`mt-[4cqw] mb-[6cqw] text-[max(1rem,4.6cqw)] leading-snug tracking-[-.028em] text-pretty min-[660px]:mt-[min(1.5cqw,28px)] min-[660px]:mb-[min(2.6cqw,48px)] min-[660px]:text-[min(2.06cqw,2.25rem)] ${hasDraft ? "max-[660px]:hidden" : ""}`}>
+                  {draft ? "Continue editing your saved CV." : (
+                    <>
+                      <span className="max-[660px]:hidden">Drop your CV here to start editing.</span>
+                      <span className="min-[660px]:hidden">Upload your PDF to edit your CV and download a fresh copy.</span>
+                    </>
+                  )}
+                </p>
+              )}
               <div
-                className={
+                ref={uploadPanel}
+                className={`relative rounded-xl border-2 border-dashed text-center motion-safe:transition-colors min-[660px]:rounded-[1.2vw] ${
+                  drag ? "border-[#102bea] bg-[#e4eaff]" : "border-[#102bea]/85"
+                } ${
                   working
-                    ? "mx-auto flex max-w-[480px] flex-col items-center justify-center gap-3 rounded-2xl border border-[#c9dbd0] bg-white px-5 py-5 text-center shadow-sm min-[900px]:ml-0"
-                    : ""
-                }
+                    ? "mt-6 flex flex-col items-center gap-3 p-3 sm:p-6"
+                    : hasDraft ? "p-2 max-[660px]:mt-6 sm:p-4" : "grid min-h-[max(154px,45cqw)] place-content-center justify-items-center gap-3 p-3 min-[660px]:min-h-[min(15.6cqw,282px)] min-[660px]:gap-[1.1cqw]"
+                }`}
               >
                 {state.kind === "reading" ? (
                   <>
-                    <div className="flex w-full items-center justify-between gap-2">
+                    <div className="flex w-full items-center justify-between gap-2 max-[460px]:flex-col">
                       {state.file ? (
                         <FileLabel
-                          className="min-w-0 gap-2.5 text-[.9375rem] font-[550] tracking-tight [&_svg]:size-9 [&_svg]:rounded-[10px] [&_svg]:bg-[#e6f4ec] [&_svg]:p-2 [&_svg]:text-[#087654]"
+                          className="min-w-0 gap-2.5 text-[.9375rem] font-[550] tracking-tight [&_svg]:size-9 [&_svg]:rounded-[10px] [&_svg]:bg-[#eff6ff] [&_svg]:p-2 [&_svg]:text-[#184ad9]"
                           draft={{ file: state.file, name: state.file.name }}
                         />
                       ) : (
@@ -329,7 +320,7 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
                       )}
                       <Button
                         id="cancel-read"
-                        className="shrink-0 rounded-full border border-[#d2e0d8] px-3.5 text-sm text-[#39594d]"
+                        className="shrink-0 rounded-full border border-[#d7e3f4] px-3.5 text-sm text-[#304762]"
                         onClick={cancel}
                       >
                         Cancel
@@ -350,9 +341,9 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
                         <ScanText className="shrink-0" />
                         {state.reason}
                       </b>
-                      <p className="mt-3 mb-2.5 text-[#52625d]">{state.advice}</p>
+                      <p className="mt-3 mb-2.5 text-[#454761]">{state.advice}</p>
                       {state.template && (
-                        <p className="text-sm font-medium text-[#095943]">
+                        <p className="text-sm font-medium text-[#184ad9]">
                           {templates[state.template].name} template selected
                         </p>
                       )}
@@ -360,6 +351,7 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
                     {state.retryable && state.file && (
                       <Button
                         variant="primary"
+                        className={uploadButton}
                         onClick={() =>
                           state.file && void start([state.file], state.template, "choose", true)
                         }
@@ -370,28 +362,25 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
                     <Button
                       id="choose"
                       variant={state.retryable ? "secondary" : "primary"}
-                      className="max-[960px]:min-h-[50px] max-[960px]:w-full"
+                      className={`max-[960px]:min-h-[50px] max-[960px]:w-full max-[460px]:px-2 max-[460px]:text-sm ${state.retryable ? "rounded-full border-blue-200 text-[#184ad9]" : uploadButton}`}
                       aria-describedby="file-error"
                       onClick={choose}
                     >
-                      <UploadIcon />
+                      <CloudUpload className="max-[460px]:hidden" />
                       Choose another PDF
                     </Button>
                     {draft && <Button onClick={resume}>Return to draft</Button>}
                   </>
                 ) : hasDraft ? (
-                  <div className="mx-auto w-full max-w-[493px] rounded-2xl border border-[#c7dcd0] bg-white px-4 pt-4 text-left shadow-[0_3px_4px_#14302204,0_9px_24px_#0d35270a] min-[540px]:px-5 min-[540px]:pt-5 min-[900px]:ml-0">
+                  <div className="mx-auto w-full max-w-[520px] px-1 text-left sm:px-2">
                     {draft ? (
-                      <div className="flex items-center gap-x-3 gap-y-3 border-b border-[#e0ebe4] pb-4 max-[510px]:flex-wrap">
-                        <div className="min-w-0 flex-1 max-[510px]:basis-full">
+                      <div className="flex flex-wrap items-center gap-3 py-2.5 md:py-4">
+                        <div className="min-w-0 flex-1 basis-[190px]">
                           <FileLabel
-                            className="w-full justify-start font-semibold tracking-tight [&_svg]:size-6 [&_svg]:text-[#087654]"
+                            className="w-full justify-start font-bold [&_svg]:size-6"
                             draft={draft}
                           />
-                          <small
-                            className="block text-[.8125rem] tracking-[-.01em] text-[#51665c]"
-                            role="status"
-                          >
+                          <small className="block text-[.8125rem] text-[#475a70]" role="status">
                             {status === "saved"
                               ? `Saved ${new Date(draft.savedAt).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" })}`
                               : status === "saving"
@@ -399,72 +388,57 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
                                 : "Unsaved changes in this tab"}
                           </small>
                         </div>
-                        <Button
-                          variant="primary"
-                          className="gap-2 rounded-[10px] bg-[#087654] text-[.9375rem] hover:bg-[#055d42] max-[510px]:w-full"
-                          onClick={resume}
-                        >
-                          Resume draft <ArrowRight size={17} />
+                        <Button className={`${uploadButton} grow px-4 py-3`} onClick={resume}>
+                          Resume draft <ArrowRight size={18} />
                         </Button>
                       </div>
                     ) : (
-                      <b className="text-[#992f1c]">This draft couldn’t be opened.</b>
+                      <b className="block py-4 text-[#992f1c]">This draft couldn’t be opened.</b>
                     )}
-                    <div className="flex flex-wrap items-center justify-between gap-x-1 py-1 text-sm">
-                      <Button className="gap-1.5" id="choose" onClick={choose}>
-                        <UploadIcon size={16} className="max-[380px]:hidden" /> Choose another PDF
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 border-t border-[#0c1a78]/15 pt-1 text-sm max-[420px]:text-[.8125rem] max-[360px]:justify-center">
+                      <Button
+                        className="gap-1.5 font-semibold text-[#10223d] hover:bg-blue-50 hover:text-[#184ad9]"
+                        id="choose"
+                        onClick={choose}
+                      >
+                        <FilePlus2 size={17} className="max-[460px]:hidden" /> Choose another PDF
                       </Button>
                       <Button
-                        className="gap-1.5 text-[#70534e] hover:text-[#992f1c]"
+                        className="gap-1.5 text-[#813d35]"
                         variant="danger"
                         onClick={() => setState({ kind: "clear" })}
                       >
-                        <Trash2 size={15} className="max-[380px]:hidden" /> Clear draft
+                        <Trash2 size={16} className="max-[460px]:hidden" /> Clear draft
                       </Button>
                     </div>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 items-center gap-2 min-[540px]:flex min-[540px]:flex-wrap min-[540px]:gap-3 max-[900px]:justify-center">
+                  <>
+                    <CloudUpload className="size-8 text-[#102bea] min-[660px]:hidden" aria-hidden="true" />
                     <Button
                       id="choose"
-                      variant="primary"
-                      className="col-span-full min-h-13 gap-2.5 rounded-[11px] bg-[#087654] px-6 font-semibold hover:bg-[#055d42] min-[540px]:min-h-14 min-[1100px]:px-7 min-[1100px]:text-[1.0625rem]"
+                      className={`${uploadButton} min-h-[50px] min-w-[54cqw] rounded-lg px-5 text-[max(1.125rem,4.8cqw)] min-[660px]:min-h-[min(5.5cqw,100px)] min-[660px]:min-w-[min(22.5cqw,400px)] min-[660px]:rounded-[min(1.6cqw,28px)] min-[660px]:text-[min(2.35cqw,2.5rem)]`}
+                      aria-describedby="pdf-limit"
                       onClick={choose}
                     >
-                      <UploadIcon size={20} strokeWidth={2.1} />
                       Choose PDF
                     </Button>
-                    <BrowseButton />
-                    {mobileSample}
+                    <p id="pdf-limit" className="text-[max(.8rem,3.45cqw)] tracking-tight min-[660px]:text-[min(1.35cqw,1.5rem)]">
+                      Selectable text · Up to 5 MB
+                    </p>
+                  </>
+                )}
+                {drag && (
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-3 rounded-[inherit] bg-[#e4eaff] text-xl font-semibold text-[#102bea] sm:text-2xl">
+                    <CloudUpload size={30} /> Drop your PDF here
                   </div>
                 )}
               </div>
-              {state.kind !== "reading" && (
-                <p className="mt-1 max-w-[493px] text-[.8125rem] leading-relaxed tracking-[-.005em] text-[#486457] max-[900px]:mx-auto min-[540px]:mt-3">
-                  <span className="max-[900px]:hidden">Or drop a file here · </span>Selectable text · PDF
-                  up to 5 MB{" "}
-                  <button
-                    type="button"
-                    className="inline-flex min-h-11 cursor-pointer items-center rounded-sm font-semibold text-[#095943] underline underline-offset-2"
-                    onClick={() => scrollToSection("file-privacy")}
-                  >
-                    File privacy
-                  </button>
-                </p>
-              )}
-              {(working || hasDraft) && mobileSample}
             </div>
-            <FeaturedTemplates
-              disabled={state.kind === "reading"}
-              preview={(id) => {
-                previewTrigger.current = `featured-${id}`;
-                setCategory("All");
-                setPreview(id);
-              }}
-            />
           </div>
         </section>
         <Companies />
+        <LayoutComparison />
         <TemplateGallery
           category={category}
           onCategoryChange={setCategory}
@@ -483,8 +457,7 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
           trySample={() => void start(undefined, undefined, "guide-sample")}
           disabled={state.kind === "reading"}
         />
-        <Testimonials />
-        <LandingFaq disabled={state.kind === "reading"} />
+        <LandingFaq />
         {state.kind === "confirm-upload" && (
           <Confirm
             title="Replace your draft?"
@@ -517,16 +490,7 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
           />
         )}
       </main>
-      <LandingFooter
-        browse={(group) => {
-          setCategory(group);
-          scrollToSection("templates");
-        }}
-        choose={choose}
-        trySample={() => void start(undefined, undefined, "footer-sample")}
-        resume={draft ? resume : undefined}
-        disabled={state.kind === "reading"}
-      />
-    </>
+      <LandingFooter choose={choose} disabled={busy} />
+    </div>
   );
 }
