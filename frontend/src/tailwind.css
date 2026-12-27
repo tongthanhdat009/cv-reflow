@@ -1,1 +1,15 @@
 @import "tailwindcss";
+
+@theme {
+  --font-display: "Spectral", Georgia, serif;
+  --color-ink: #0c1a78;
+  --color-body: #191e42;
+  --color-muted: #515672;
+  --color-cobalt: #102bea;
+  --color-paper: #fffdf7;
+  --color-marker: #ffe694;
+  --color-tint: #eff2ff;
+  --color-rule: #dcdce5;
+  --shadow-sheet: 0 1px 2px #4025001f, 3px 8px 14px -4px #45290038;
+  --shadow-tools: 0 1px 3px #44230015, 0 5px 12px -4px #44230038;
+}
