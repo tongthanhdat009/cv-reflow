@@ -32,8 +32,8 @@ import {
 import type { Alignment } from "../cv/format";
 
 const selectStyle =
-  "h-11 min-w-11 cursor-pointer appearance-none truncate rounded-lg border border-[#d3dfd8] bg-white pr-5 pl-2 text-sm text-[#183c32] hover:border-[#82a596] focus-visible:outline-[#087654] max-[960px]:text-base";
-const caret = "pointer-events-none absolute right-1 top-1/2 size-3.5 -translate-y-1/2 text-[#48655b]";
+  "h-11 min-w-11 cursor-pointer appearance-none truncate rounded-lg border border-rule bg-white pr-5 pl-2 text-sm text-body hover:border-ink/50 focus-visible:outline-cobalt max-[960px]:text-base";
+const caret = "pointer-events-none absolute right-1 top-1/2 size-3.5 -translate-y-1/2 text-muted";
 
 export function FontSelect({
   value,
@@ -53,7 +53,7 @@ export function FontSelect({
   return (
     <label className="@container/font relative flex min-w-0 items-center gap-2 text-sm font-medium max-[360px]:gap-1">
       {document && (
-        <span className="shrink-0 text-[#395448] @max-[202px]/font:text-xs">
+        <span className="shrink-0 text-body @max-[202px]/font:text-xs">
           CV<span className="@max-[172px]/font:sr-only"> font</span>
         </span>
       )}
@@ -96,8 +96,8 @@ const actions = {
 } as const;
 type Action = keyof typeof actions;
 const tool =
-  "size-[44px] shrink-0 rounded-md text-[#2b493f] hover:bg-[#e3efe8] disabled:opacity-35 aria-pressed:bg-[#d5eee1] aria-pressed:text-[#005139]";
-const divider = <span className="mx-1.5 h-5 w-px bg-[#d9e3dd]" />;
+  "size-[44px] shrink-0 rounded-md text-body hover:bg-tint disabled:opacity-35 aria-pressed:bg-marker aria-pressed:text-ink";
+const divider = <span className="mx-1.5 h-5 w-px bg-rule" />;
 const compactToolbar = "(width < 960px)";
 
 export function FormattingToolbar({
@@ -165,7 +165,7 @@ export function FormattingToolbar({
   }
   const textStyle = (
     <div className="flex min-w-0 items-center max-[960px]:w-full">
-      <div className="w-[154px] min-w-0 max-[960px]:flex-1">
+      <div className="w-[132px] min-w-0 max-[960px]:flex-1 min-[1200px]:w-[154px]">
         <FontSelect
           mixed={style.mixedFont}
           value={style.font}
@@ -196,12 +196,12 @@ export function FormattingToolbar({
         </select>
         <ChevronDown className={caret} />
       </label>
-      <div className="ml-1 flex shrink-0 rounded-lg border border-[#d3dfd8]">
+      <div className="ml-1 flex shrink-0 rounded-lg border border-rule">
         <label
           title="Text color"
-          className="relative grid size-11 place-items-center rounded-l-[7px] hover:bg-[#e3efe8] focus-within:ring-2 focus-within:ring-[#087654]"
+          className="relative grid size-11 place-items-center rounded-l-[7px] hover:bg-tint focus-within:ring-2 focus-within:ring-cobalt"
         >
-          <Baseline className="size-5 text-[#2b493f]" />
+          <Baseline className="size-5 text-body" />
           <span
             className="absolute bottom-1.5 h-[3px] w-4 rounded ring-1 ring-black/10"
             style={{ background: style.color ?? "#16362b" }}
@@ -217,7 +217,7 @@ export function FormattingToolbar({
         <Button
           aria-label="Reset text color"
           title="Reset text color to template default"
-          className="rounded-l-none rounded-r-[7px] border-l border-[#d3dfd8] px-1 text-xs"
+          className="rounded-l-none rounded-r-[7px] border-l border-rule px-1 text-xs"
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => run(setStyle({ color: null }))}
         >
@@ -235,12 +235,12 @@ export function FormattingToolbar({
         {button("right")}
       </div>
       <label className="relative flex min-[640px]:hidden">
-        <AlignmentIcon className="pointer-events-none absolute top-3 left-2 size-5 text-[#183c32] max-[560px]:hidden" />
+        <AlignmentIcon className="pointer-events-none absolute top-3 left-2 size-5 text-body max-[560px]:hidden" />
         <select
           aria-label="Text alignment"
           value={align}
           onChange={(event) => run(setAlignment(event.currentTarget.value as Alignment), "control")}
-          className="h-11 w-24 cursor-pointer rounded-lg border border-[#d3dfd8] bg-white px-2 text-base text-[#183c32] min-[560px]:w-12 min-[560px]:appearance-none min-[560px]:text-transparent [&_option]:text-[#183c32]"
+          className="h-11 w-24 cursor-pointer rounded-lg border border-rule bg-white px-2 text-base text-body min-[560px]:w-12 min-[560px]:appearance-none min-[560px]:text-transparent [&_option]:text-body"
         >
           {style.mixedAlign && (
             <option value="mixed" disabled>
@@ -259,7 +259,7 @@ export function FormattingToolbar({
   return (
     <fieldset
       aria-label="Text formatting"
-      className="relative z-10 flex min-w-0 shrink-0 items-center justify-center border-b border-[#d5e0da] bg-white px-2 py-1 shadow-[0_2px_4px_#1d483705] max-[560px]:flex-col max-[960px]:px-1 max-[960px]:py-0.5 min-[960px]:flex-wrap"
+      className="relative z-10 flex min-w-0 shrink-0 items-center justify-center bg-paper px-2 py-1 max-[560px]:flex-col max-[960px]:border-b max-[960px]:border-rule max-[960px]:px-1 max-[960px]:py-0.5 min-[960px]:mx-auto min-[960px]:mt-4 min-[960px]:max-w-[calc(100%-24px)] min-[960px]:flex-wrap min-[960px]:rounded-xl min-[960px]:shadow-tools"
       onKeyDown={(event) => {
         if (expanded && event.key === "Escape") {
           setLayout("collapsed");
@@ -307,7 +307,7 @@ export function FormattingToolbar({
               title="More formatting"
               aria-expanded={expanded}
               aria-controls={panelId}
-              className={`${tool} aria-expanded:bg-[#d5eee1] aria-expanded:text-[#005139]`}
+              className={`${tool} aria-expanded:bg-marker aria-expanded:text-ink`}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => setLayout(expanded ? "collapsed" : "expanded")}
             >
@@ -318,7 +318,7 @@ export function FormattingToolbar({
           <div
             id={panelId}
             hidden={!expanded}
-            className="w-full max-w-md items-center gap-1 border-[#e3ebe6] max-[560px]:border-t max-[560px]:pt-1 min-[560px]:flex min-[560px]:min-w-0 min-[560px]:max-w-[630px] min-[560px]:flex-1 min-[640px]:gap-3"
+            className="w-full max-w-md items-center gap-1 border-rule max-[560px]:border-t max-[560px]:pt-1 min-[560px]:flex min-[560px]:min-w-0 min-[560px]:max-w-[630px] min-[560px]:flex-1 min-[640px]:gap-3"
           >
             {textStyle}
             <div className="flex shrink-0 items-center justify-between max-[560px]:mt-1">

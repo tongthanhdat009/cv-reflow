@@ -7,15 +7,17 @@ import {
   ChevronUp,
   Download,
   FileText,
+  ListTree,
   Pencil,
+  SlidersHorizontal,
 } from "lucide-react";
 import { changesSinceImport } from "../cv/changes";
-import { applyLayout, fixLabel, issues, plural, shortName } from "../cv/model";
+import { applyLayout, fixLabel, issues, kindOf, plural, shortName } from "../cv/model";
 import { ManageSections } from "./ManageSections";
 import { Viewer } from "../pdf/Viewer";
 import { usePreview } from "../pdf/usePreview";
-import { backButton, bottomBar, heading, notice, pageTitle, panel, scrollPage } from "../layout";
-import { Button, focusOn } from "../ui";
+import { backButton, bottomBar, heading, notice, pageTitle, scrollPage } from "../layout";
+import { Button, focusOn, icons } from "../ui";
 import { Sources, type Workspace } from "./Sources";
 import { TemplatePicker } from "./TemplatePicker";
 
@@ -77,30 +79,35 @@ export function Export(props: Workspace & { back: () => void }) {
     <Button
       variant="primary"
       data-next-action
-      className="w-full max-[960px]:flex-1 max-[960px]:px-2.5"
+      className="w-full max-[960px]:flex-1 max-[960px]:px-2.5 min-[960px]:min-h-14 min-[960px]:text-lg"
       disabled={!blocked && !preview.failed && !preview.ready}
       onClick={download}
     >
-      {downloadLabel()} {blocked ? <ArrowRight /> : <Download />}
+      {!blocked && !preview.failed && <Download size={20} />}
+      {downloadLabel()}
+      {(blocked || preview.failed) && <ArrowRight />}
     </Button>
   );
   const info = (
     <div className="flex min-w-0 items-center gap-3.5">
-      <FileText className="size-6 text-[#095943] max-[960px]:hidden" />
-      <div>
-        <b className="block tracking-[-0.035em] min-[960px]:text-xl" title={filename}>
+      <FileText className="size-9 text-ink max-[960px]:hidden" />
+      <div className="min-w-0">
+        <b
+          className="block leading-tight tracking-[-0.035em] text-ink min-[960px]:font-display min-[960px]:text-[clamp(1.5rem,2.1vw,2rem)]"
+          title={filename}
+        >
           {shortName(filename)}
         </b>
         {list && feedback && (
           <small
             aria-hidden="true"
-            className="mt-0.5 block text-[0.8125rem] text-[#095943] min-[960px]:hidden"
+            className="mt-0.5 block text-[0.8125rem] text-cobalt min-[960px]:hidden"
           >
             {feedback}
           </small>
         )}
         <small
-          className={`mt-0.5 block max-[960px]:text-[0.8125rem] ${list && feedback ? "max-[960px]:hidden" : ""}`}
+          className={`mt-0.5 block text-muted max-[960px]:text-[0.8125rem] min-[960px]:text-base ${list && feedback ? "max-[960px]:hidden" : ""}`}
         >
           {preview.original ? `Original · ${plural(preview.pages, "page")}` : "A4 · Single column"}
           {preview.ready &&
@@ -113,48 +120,58 @@ export function Export(props: Workspace & { back: () => void }) {
   );
   const changeList = (
     <div id="export-changes" className={list ? "" : "max-[960px]:hidden"}>
-      {!changes.length && <p className="pt-2 pb-4.5 text-[#52625d]">No edits since import.</p>}
-      {changes.map((change) => (
-        <section
-          className="border-[#d6ddd7] pb-3 not-first:border-t max-[960px]:text-sm min-[960px]:pb-4 min-[960px]:not-first:pt-2.5"
-          key={change.key}
-        >
-          <div className="flex items-center justify-between gap-2 min-[960px]:text-[0.9375rem]">
-            <b>{change.label}</b>
-            {!change.removed && !change.pageSettings && (
-              <Button
-                className="shrink-0 focus-visible:-outline-offset-3! max-[960px]:scroll-mt-24"
-                aria-label={`Edit ${change.label.replace(change.field, change.field.toLowerCase()).replace(" · ", " at ")}`}
-                onClick={() => (change.manage ? setManaging(true) : edit(change))}
-              >
-                <Pencil />
-              </Button>
-            )}
-          </div>
-          <dl className="mt-[5px] grid grid-cols-[64px_minmax(0,1fr)] gap-y-1.5 leading-[1.45] min-[960px]:grid-cols-[72px_minmax(0,1fr)] [&_dt]:text-sm [&_dt]:text-[#52625d] [&_dd]:whitespace-pre-wrap">
-            <dt>Before</dt>
-            <dd>
-              <span className="bg-[#fff0e8] text-[#8e392b]">{change.before || "Missing on import"}</span>
-            </dd>
-            <dt>After</dt>
-            <dd>
-              <span className="bg-[#dcf2dc] text-[#165139]">{change.after || "Removed"}</span>
-            </dd>
-          </dl>
-        </section>
-      ))}
+      {!changes.length && <p className="pt-2 pb-4 text-muted">No edits since import.</p>}
+      {changes.map((change) => {
+        const Icon = change.pageSettings
+          ? SlidersHorizontal
+          : change.manage
+            ? ListTree
+            : icons[kindOf(change.section)];
+        return (
+          <section
+            className="border-rule pb-5 not-first:border-t not-first:pt-3 max-[960px]:text-sm"
+            key={change.key}
+          >
+            <div className="flex min-h-11 items-center gap-2.5 text-ink">
+              <Icon size={20} aria-hidden="true" />
+              <b className="mr-auto min-w-0 leading-snug tracking-tight">{change.label}</b>
+              {!change.removed && !change.pageSettings && (
+                <Button
+                  className="shrink-0 focus-visible:-outline-offset-3! max-[960px]:scroll-mt-24"
+                  aria-label={`Edit ${change.label.replace(change.field, change.field.toLowerCase()).replace(" · ", " at ")}`}
+                  onClick={() => (change.manage ? setManaging(true) : edit(change))}
+                >
+                  <Pencil />
+                </Button>
+              )}
+            </div>
+            <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-3 leading-relaxed min-[1200px]:ml-7.5 [&_dt]:rounded [&_dt]:px-2 [&_dt]:py-0.5 [&_dt]:text-center [&_dt]:text-sm [&_dt]:font-medium [&_dd]:whitespace-pre-wrap">
+              <dt className="bg-[#eeedf0]">Before</dt>
+              <dd className="text-muted">{change.before || "Missing on import"}</dd>
+              <dt className="bg-marker text-ink">After</dt>
+              <dd>
+                <span className="rounded-sm bg-marker/60 box-decoration-clone px-1 py-0.5">
+                  {change.after || "Removed"}
+                </span>
+              </dd>
+            </dl>
+          </section>
+        );
+      })}
     </div>
   );
   return (
     <>
-      <main className={`${scrollPage} max-[960px]:flex max-[960px]:flex-col ${splitPreview}`}>
-        <div className={`${pageTitle} shrink-0 flex-wrap`}>
+      <main className={`${scrollPage} bg-paper max-[960px]:flex max-[960px]:flex-col ${splitPreview}`}>
+        <div className={`${pageTitle} shrink-0 flex-wrap min-[960px]:gap-7`}>
           <h1
-            className={`${heading} mr-auto max-[760px]:text-[1.5625rem] @max-[21rem]/screen:text-[1.375rem] min-[560px]:max-[960px]:landscape:sr-only`}
+            className={`${heading} max-[960px]:mr-auto max-[760px]:text-[1.5625rem] @max-[21rem]/screen:text-[1.375rem] min-[560px]:max-[960px]:landscape:sr-only`}
             id="heading"
             tabIndex={-1}
           >
-            Preview<span className="@max-[28rem]/screen:sr-only"> your PDF</span>
+            <span className="relative isolate after:absolute after:inset-x-0 after:bottom-[16%] after:-z-10 after:h-[35%] after:-rotate-1 after:rounded-sm after:bg-marker">
+              Preview<span className="@max-[28rem]/screen:sr-only"> your PDF</span>
+            </span>
           </h1>
           <TemplatePicker
             value={draft.template}
@@ -164,12 +181,15 @@ export function Export(props: Workspace & { back: () => void }) {
               preview.setOriginal(false);
             }}
           />
-          <Button className={`${backButton} max-[960px]:hidden`} onClick={back}>
+          <Button
+            className={`${backButton} max-[960px]:hidden before:mr-4 before:h-6 before:w-px before:bg-rule`}
+            onClick={back}
+          >
             <ArrowLeft />
             Back to edit
           </Button>
           <Button
-            className="text-sm text-[#162d27] min-[960px]:hidden"
+            className="text-sm text-ink min-[960px]:hidden"
             aria-haspopup="dialog"
             onClick={() => preview.open("Text")}
           >
@@ -177,12 +197,14 @@ export function Export(props: Workspace & { back: () => void }) {
             Read text
           </Button>
         </div>
-        <div className={`flex flex-auto flex-col gap-2 pb-2 max-[960px]:[reading-flow:flex-visual] min-[960px]:grid min-[960px]:grid-cols-[minmax(0,1fr)_minmax(350px,36%)] min-[960px]:items-start min-[960px]:gap-6 min-[960px]:pb-7 min-[1200px]:grid-cols-[minmax(0,1fr)_34%] min-[1200px]:gap-8 ${list ? "" : "min-[560px]:max-[960px]:landscape:contents"}`}>
+        <div className={`flex flex-auto flex-col max-[960px]:gap-2 max-[960px]:pb-2 max-[960px]:[reading-flow:flex-visual] min-[960px]:grid min-[960px]:h-[max(440px,var(--vh)-140px)] min-[960px]:grid-cols-[minmax(0,1fr)_minmax(340px,36%)] ${list ? "" : "min-[560px]:max-[960px]:landscape:contents"}`}>
           <Viewer preview={preview} mode="Export" hideMobile={list} />
-          <div
-            className={`${panel} contents min-[960px]:sticky min-[960px]:top-4 min-[960px]:flex min-[960px]:max-h-[max(400px,var(--vh)-192px)] min-[960px]:flex-col min-[960px]:p-4 min-[960px]:[@media(max-height:820px)]:max-h-[max(400px,var(--vh)-164px)] min-[1200px]:px-6 min-[1200px]:py-[23px]`}
-          >
-            <div className="flex items-center justify-between gap-3 border-[#d6ddd7] max-[960px]:sticky @max-[21rem]/screen:static! @max-[21rem]/screen:flex-wrap @max-[21rem]/screen:gap-1 max-[960px]:top-0 max-[960px]:z-2 max-[960px]:-order-1 max-[960px]:rounded-xl max-[960px]:border max-[960px]:bg-white max-[960px]:px-3 max-[960px]:py-1 min-[560px]:max-[960px]:landscape:flex-wrap min-[560px]:max-[960px]:landscape:gap-1 min-[560px]:max-[960px]:landscape:static min-[960px]:border-b min-[960px]:pb-5.5">
+          <div className="contents min-[960px]:flex min-[960px]:min-h-0 min-[960px]:flex-col min-[960px]:border-l min-[960px]:border-rule">
+            <div
+              aria-hidden="true"
+              className="hidden h-[clamp(68px,15vh,188px)] -scale-x-100 bg-[url('/desk-envelope.webp')] bg-size-[250%_auto] bg-left min-[960px]:block"
+            />
+            <div className="flex shrink-0 items-center justify-between gap-3 border-rule max-[960px]:sticky @max-[21rem]/screen:static! @max-[21rem]/screen:flex-wrap @max-[21rem]/screen:gap-1 max-[960px]:top-0 max-[960px]:z-2 max-[960px]:-order-1 max-[960px]:rounded-lg max-[960px]:border max-[960px]:bg-white max-[960px]:px-3 max-[960px]:py-1 min-[560px]:max-[960px]:landscape:flex-wrap min-[560px]:max-[960px]:landscape:gap-1 min-[560px]:max-[960px]:landscape:static min-[960px]:p-5 min-[1200px]:p-7">
               {info}
               <Button
                 className="shrink-0 gap-1 text-sm whitespace-nowrap min-[960px]:hidden"
@@ -206,8 +228,11 @@ export function Export(props: Workspace & { back: () => void }) {
                 )}
               </Button>
             </div>
+            <div className="mx-5 shrink-0 border-b border-rule pb-5 max-[960px]:hidden min-[1200px]:mx-7 min-[1200px]:pb-7">
+              {button}
+            </div>
             <div
-              className={`min-w-0 max-[960px]:-order-1 max-[960px]:rounded-xl max-[960px]:border max-[960px]:border-[#d6ddd7] max-[960px]:bg-white max-[960px]:px-3 max-[960px]:py-2.5 min-[960px]:overflow-auto min-[960px]:pt-3 ${list || draft.pending.length || problem || preview.failed ? "" : "max-[960px]:hidden"}`}
+              className={`min-w-0 max-[960px]:-order-1 max-[960px]:rounded-lg max-[960px]:border max-[960px]:border-rule max-[960px]:bg-white max-[960px]:px-3 max-[960px]:py-2.5 min-[960px]:flex-1 min-[960px]:overflow-auto min-[960px]:px-5 min-[960px]:py-4 min-[960px]:[scrollbar-width:thin] min-[1200px]:px-7 min-[1200px]:py-5 ${list || draft.pending.length || problem || preview.failed ? "" : "max-[960px]:hidden"}`}
             >
               <Sources {...props} preview={preview} />
               {problem && (
@@ -223,9 +248,11 @@ export function Export(props: Workspace & { back: () => void }) {
                 </p>
               )}
               <div
-                className={`flex items-center justify-between gap-2 text-[1.0625rem] tracking-[-0.03em] max-[960px]:border-b max-[960px]:border-[#d6ddd7] max-[960px]:pb-2 ${list ? "" : "max-[960px]:hidden"}`}
+                className={`mb-2 flex flex-wrap items-center justify-between gap-x-2 text-ink max-[960px]:border-b max-[960px]:border-rule max-[960px]:pb-2 ${list ? "" : "max-[960px]:hidden"}`}
               >
-                <b className="max-[960px]:hidden">Changes since import</b>
+                <h2 className="font-display text-[clamp(1.3rem,1.75vw,1.875rem)] leading-tight font-semibold tracking-[-.045em] max-[960px]:hidden">
+                  Changes since import
+                </h2>
                 <b className="min-[960px]:hidden">{count} since import</b>
                 <Button
                   className="shrink-0 text-sm focus-visible:-outline-offset-3! max-[960px]:hidden"
@@ -239,14 +266,13 @@ export function Export(props: Workspace & { back: () => void }) {
               </div>
               <div className={show ? "" : "min-[960px]:hidden"}>{changeList}</div>
             </div>
-            <div className="shrink-0 border-t border-[#d6ddd7] pt-5.5 max-[960px]:hidden">{button}</div>
           </div>
         </div>
         <div
           role="status"
           className={
             feedback
-              ? `fixed bottom-[90px] left-1/2 z-10 -translate-x-1/2 rounded-lg bg-[#162d27] px-4.5 py-3 text-white ${list ? "max-[960px]:sr-only" : ""}`
+              ? `fixed bottom-[90px] left-1/2 z-10 -translate-x-1/2 rounded-lg bg-ink px-4.5 py-3 text-white ${list ? "max-[960px]:sr-only" : ""}`
               : "sr-only top-0 left-0"
           }
         >

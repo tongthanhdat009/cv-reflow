@@ -56,10 +56,13 @@ import { Excerpt } from "./Review";
 import { Sources, type Workspace } from "./Sources";
 import { TemplatePicker } from "./TemplatePicker";
 
-const inputs = "flex flex-col gap-3.5 p-3.5";
-const moveButton = "text-[#4f695e] [&_svg]:size-4";
-const entryPanel =
-  "min-w-0 shrink-0 rounded-xl border border-[#d9e4dd] bg-white shadow-[0_2px_5px_#102f2707]";
+const inputs = "flex flex-col gap-3.5 pt-3 pb-5";
+const modeButton =
+  "gap-2 rounded-md px-3 text-sm font-[550] text-ink aria-pressed:bg-marker/70 aria-pressed:font-semibold min-[1320px]:px-5";
+const activeSectionStyle =
+  "aria-pressed:bg-marker/60 aria-pressed:font-semibold aria-pressed:text-ink aria-pressed:shadow-[inset_4px_0_var(--color-cobalt)]";
+const moveButton = "text-muted [&_svg]:size-4";
+const entryPanel = "min-w-0 shrink-0 border-b border-rule last:border-0";
 
 interface Removed {
   row: Row;
@@ -288,7 +291,7 @@ export function Edit(props: Props) {
   const manageButton = (
     <Button
       aria-haspopup="dialog"
-      className="gap-2 text-sm font-[550] max-[1120px]:flex-col max-[1120px]:gap-1 max-[1120px]:text-xs min-[1120px]:mt-3 min-[1120px]:justify-start min-[1120px]:rounded-none min-[1120px]:border-t min-[1120px]:border-[#dce6df] min-[1120px]:px-2.5 min-[1120px]:pt-3"
+      className="gap-2 text-sm font-[550] max-[1120px]:flex-col max-[1120px]:gap-1 max-[1120px]:text-xs min-[1120px]:mt-3 min-[1120px]:justify-start min-[1120px]:rounded-none min-[1120px]:border-t min-[1120px]:border-rule min-[1120px]:px-2.5 min-[1120px]:pt-3"
       title="Manage sections"
       onClick={() => setSectionDialog("manage")}
     >
@@ -304,7 +307,7 @@ export function Edit(props: Props) {
   }));
   const nav = choices.map(({ id: key, title, Icon, issue }) => (
     <Button
-      className="gap-1 rounded-lg px-1 py-1 text-sm text-[#395448] aria-pressed:bg-[#e1f2e8] aria-pressed:font-semibold aria-pressed:text-[#084c39] max-[1120px]:min-h-11 max-[1120px]:px-0.5 max-[1120px]:text-[0.8125rem] max-[1120px]:aria-pressed:bg-white max-[1120px]:aria-pressed:shadow-[0_1px_4px_#163d2726] min-[1120px]:justify-start min-[1120px]:gap-2.5 min-[1120px]:px-3 min-[1120px]:py-2.5 [&_svg]:size-[17px]"
+      className={`${activeSectionStyle} gap-1 rounded-md px-1 py-1 text-sm text-ink max-[1120px]:px-0.5 max-[1120px]:text-[0.8125rem] max-[1120px]:aria-pressed:shadow-none min-[1120px]:min-h-12 min-[1120px]:justify-start min-[1120px]:gap-3 min-[1120px]:px-3 min-[1120px]:py-2.5 min-[1240px]:text-[0.9375rem] [&_svg]:size-[19px]`}
       key={key}
       ref={key === section ? activeSection : undefined}
       aria-pressed={key === section && view !== "Layout"}
@@ -313,12 +316,12 @@ export function Edit(props: Props) {
       <Icon className="max-[1120px]:hidden" />
       <span className="min-w-0 wrap-anywhere min-[1120px]:text-left">{title}</span>
       {!issue && itemNames[kindOf(key)] && (
-        <span className="ml-auto text-xs font-medium text-[#466257] tabular-nums max-[1120px]:hidden">
+        <span className="ml-auto text-xs font-medium text-muted tabular-nums max-[1120px]:hidden">
           {rowsOf(cv, key).length}
         </span>
       )}
       {issue && (
-        <span className="shrink-0 text-[#a04713] min-[1120px]:ml-auto">
+        <span className="shrink-0 text-[#8e4209] min-[1120px]:ml-auto">
           <CircleAlert size={15} />
           <span className="sr-only">{issue.message}</span>
         </span>
@@ -327,7 +330,7 @@ export function Edit(props: Props) {
   ));
   const undoBox = undo && (
     <div
-      className="flex items-center gap-2 rounded-lg bg-[#e6f2ea] py-2 pr-2.5 pl-3.5 text-sm"
+      className="flex items-center gap-2 rounded-lg bg-tint py-2 pr-2.5 pl-3.5 text-sm"
       key={`undo-${section}`}
     >
       <span className="mr-auto first-letter:uppercase">{item} removed</span>
@@ -421,9 +424,9 @@ export function Edit(props: Props) {
     const removeLabel = role && row.values.Company?.trim() ? `Remove role at ${name}` : `Remove ${name}`;
     return (
       <section key={row.id} className={entryPanel}>
-        <div className="flex min-h-13 items-center gap-0.5 rounded-t-xl py-1 pr-1 pl-2.5">
+        <div className="flex min-h-13 items-center gap-0.5 py-1">
           <Button
-            className="flex-1 justify-start gap-2 text-left font-[620] text-[#183c32] text-[0.9375rem] [&_svg]:size-4"
+            className="min-w-0 flex-1 justify-start gap-2 text-left text-[0.9375rem] font-semibold text-ink aria-expanded:text-cobalt [&_svg]:size-4"
             id={`card-${row.id}`}
             aria-expanded={expanded}
             onClick={() => {
@@ -486,7 +489,7 @@ export function Edit(props: Props) {
           {expanded && (
             <Button
               variant="danger"
-              className="text-[#4f695e] hover:text-[#af341d]"
+              className="text-muted hover:text-[#af341d]"
               title={removeLabel}
               aria-label={removeLabel}
               onClick={() => remove(index, row)}
@@ -496,7 +499,7 @@ export function Edit(props: Props) {
           )}
         </div>
         {expanded && (
-          <div className={`${inputs} border-t border-[#e4ebe6]`}>
+          <div className={inputs}>
             {role ? (
               <>
                 <div className="grid gap-3.5">
@@ -508,11 +511,11 @@ export function Edit(props: Props) {
                   {row.source && (
                     <div
                       id={`excerpt-${row.id}`}
-                      className={`mb-3 flex items-center justify-between gap-1 rounded-[10px] border pl-3 text-sm ${checkDate ? "border-[#f3dda9] bg-[#fff8e8]" : "border-[#dbe6df] bg-[#f4f8f5] [&_mark]:bg-transparent!"}`}
+                      className={`mb-3 flex items-center justify-between gap-1 rounded-md border pl-3 text-sm ${checkDate ? "border-marker bg-marker/30" : "border-rule bg-tint/60 [&_mark]:bg-transparent!"}`}
                     >
                       <div>
                         <small
-                          className={`flex items-center gap-1.5 pt-2 text-[0.8125rem] font-medium ${checkDate ? "text-[#884609]" : "text-[#52625d]"}`}
+                          className={`flex items-center gap-1.5 pt-2 text-[0.8125rem] font-medium ${checkDate ? "text-[#884609]" : "text-muted"}`}
                         >
                           {checkDate ? <CircleAlert size={15} /> : <FileText size={15} />}
                           Original · Page {row.source.page}
@@ -535,11 +538,11 @@ export function Edit(props: Props) {
                     {input("End date")}
                   </div>
                   <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2">
-                    <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm text-[#395448]">
+                    <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm text-ink">
                       <input
                         id={fieldId(row.id, "current")}
                         type="checkbox"
-                        className="size-4.5 accent-[#095943]"
+                        className="size-4.5 accent-cobalt"
                         checked={Boolean(row.current)}
                         onChange={(e) => change({ current: e.target.checked }, "End date")}
                       />
@@ -602,12 +605,12 @@ export function Edit(props: Props) {
   const settings = view === "Layout";
   const original = (
     <Button
-      className="shrink-0 gap-1.5 px-2 text-sm whitespace-nowrap text-[#395448] min-[960px]:px-3"
+      className="shrink-0 gap-1.5 px-2 text-sm whitespace-nowrap text-ink min-[960px]:px-3"
       title="Original"
       onClick={() => preview.open("PDF", originalSource?.page ?? 1)}
     >
       <BookOpen size={16} />
-      <span className={writing ? "max-[560px]:sr-only min-[960px]:max-[1120px]:sr-only" : view === "Fields" ? "max-[420px]:sr-only" : ""}>
+      <span className={writing ? "max-[560px]:sr-only min-[960px]:max-[1280px]:sr-only" : view === "Fields" ? "max-[420px]:sr-only" : ""}>
         Original
       </span>
     </Button>
@@ -624,7 +627,7 @@ export function Edit(props: Props) {
   );
   const layoutButton = (
     <Button
-      className="gap-2 px-3 text-sm text-[#395448] aria-pressed:bg-[#dfefe6] aria-pressed:text-[#095943]"
+      className="gap-2 border border-ink/30 px-3 text-sm text-ink aria-pressed:border-cobalt aria-pressed:bg-marker/70"
       aria-pressed={settings}
       onClick={() => (settings ? write() : setView("Layout"))}
     >
@@ -634,59 +637,61 @@ export function Edit(props: Props) {
   );
   return (
     <>
-      <main className="grid h-full min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)] bg-white">
-        <h1 className="sr-only" id="heading" tabIndex={-1}>
-          Edit your CV
-        </h1>
-        <div
-          className={`flex min-w-0 flex-wrap items-center gap-1 border-b border-[#dce5df] px-3 py-1.5 max-[960px]:justify-between min-[960px]:flex-nowrap min-[960px]:px-5 min-[960px]:py-2.5 min-[1120px]:gap-2 ${writing || view === "Fields" ? "max-[960px]:hidden" : ""}`}
-        >
-          <div className="mr-auto hidden min-w-0 min-[1160px]:block">
-            <FileLabel
-              className="gap-2 font-[550] text-[#203b33] max-[1280px]:[&_small]:hidden [&_small]:font-normal [&_small]:text-[#53695f] [&_svg]:size-[17px] [&_svg]:shrink-0"
-              draft={draft}
-            />
-          </div>
-          <div className="hidden shrink-0 items-center rounded-[10px] bg-[#edf3ef] p-1 min-[960px]:flex">
-            <Button
-              aria-pressed={writing}
-              className="gap-1.5 rounded-[7px] px-3 text-sm aria-pressed:bg-white aria-pressed:shadow-sm"
-              onClick={() => write()}
-            >
-              <PencilLine size={16} /> Write
-            </Button>
-            <Button
-              aria-pressed={view === "Fields" || view === "Page"}
-              className="gap-1.5 rounded-[7px] px-3 text-sm aria-pressed:bg-white aria-pressed:shadow-sm"
-              onClick={() => select(position)}
-            >
-              <ListFilter size={16} /> Fields
-            </Button>
-          </div>
-          {template}
-          {writing && (
-            <div className="min-w-0 max-w-[216px] flex-1 min-[960px]:shrink-0 min-[960px]:basis-[200px]">
-              <FontSelect document value={cv.font} change={(font) => paper.current?.font(font)} />
+      <main className="grid h-full min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)] bg-paper">
+        <div className="flex min-w-0 items-center min-[960px]:border-b min-[960px]:border-rule">
+          <h1
+            className="shrink-0 border-r border-rule pl-6 font-display text-[1.75rem] leading-tight font-semibold tracking-[-0.05em] text-ink max-[1120px]:sr-only min-[1120px]:w-[198px] min-[1240px]:w-[216px] min-[1440px]:w-[236px]"
+            id="heading"
+            tabIndex={-1}
+          >
+            Edit your CV
+          </h1>
+          <div
+            className={`flex min-w-0 flex-1 flex-wrap items-center gap-1 px-3 py-1.5 max-[960px]:justify-between max-[960px]:border-b max-[960px]:border-rule min-[960px]:flex-nowrap min-[960px]:gap-2 min-[960px]:px-4 min-[960px]:py-2.5 min-[1320px]:gap-4 min-[1320px]:px-6 ${writing || view === "Fields" ? "max-[960px]:hidden" : ""}`}
+          >
+            {template}
+            <div className="hidden shrink-0 items-center gap-1 min-[960px]:flex min-[1320px]:mx-2 min-[1320px]:border-l min-[1320px]:border-rule min-[1320px]:pl-5">
+              <Button aria-pressed={writing} className={modeButton} onClick={() => write()}>
+                <PencilLine size={17} /> Write
+              </Button>
+              <Button
+                aria-pressed={view === "Fields" || view === "Page"}
+                className={modeButton}
+                onClick={() => select(position)}
+              >
+                <ListFilter size={17} /> Fields
+              </Button>
             </div>
-          )}
-          <div className="hidden shrink-0 whitespace-nowrap min-[960px]:flex">{layoutButton}</div>
-          {original}
-          <div className="ml-2 hidden shrink-0 border-l border-[#dce5df] pl-3 whitespace-nowrap min-[960px]:flex min-[1120px]:pl-5">{actions}</div>
+            {writing && (
+              <div className="min-w-0 max-w-[216px] flex-1">
+                <FontSelect document value={cv.font} change={(font) => paper.current?.font(font)} />
+              </div>
+            )}
+            <div className="ml-auto hidden shrink-0 whitespace-nowrap min-[960px]:flex">{layoutButton}</div>
+            {original}
+            <div className="hidden shrink-0 whitespace-nowrap min-[960px]:flex min-[1320px]:border-l min-[1320px]:border-rule min-[1320px]:pl-5">
+              {actions}
+            </div>
+          </div>
         </div>
         <div
-          className={`row-start-2 grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] ${stackedSection ? "min-[960px]:max-[1120px]:grid-rows-[auto_minmax(0,1fr)]" : ""} ${writing ? "min-[1120px]:grid-cols-[216px_minmax(0,1fr)] min-[1440px]:grid-cols-[236px_minmax(0,1fr)]" : "min-[960px]:grid-cols-[minmax(0,1fr)_380px] min-[1120px]:grid-cols-[198px_minmax(0,1fr)_360px] min-[1240px]:grid-cols-[216px_minmax(0,1fr)_390px] min-[1440px]:grid-cols-[236px_minmax(0,1fr)_428px]"}`}
+          className={`row-start-2 grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] ${stackedSection ? "min-[960px]:max-[1120px]:grid-rows-[auto_minmax(0,1fr)]" : ""} ${writing ? "min-[1120px]:grid-cols-[198px_minmax(0,1fr)] min-[1240px]:grid-cols-[216px_minmax(0,1fr)] min-[1440px]:grid-cols-[236px_minmax(0,1fr)]" : "min-[960px]:grid-cols-[minmax(0,1fr)_380px] min-[1120px]:grid-cols-[198px_minmax(0,1fr)_360px] min-[1240px]:grid-cols-[216px_minmax(0,1fr)_390px] min-[1440px]:grid-cols-[236px_minmax(0,1fr)_428px]"}`}
         >
           <nav
-            className={`${studioScroll} grid auto-rows-max content-start gap-1 border-[#dce5df] px-2.5 max-[960px]:hidden max-[1120px]:col-span-full max-[1120px]:grid-cols-[minmax(0,1fr)_3.75rem] max-[1120px]:items-center max-[1120px]:border-b max-[1120px]:bg-[#f0f5f2] max-[1120px]:px-1 min-[1120px]:border-r min-[1120px]:py-5 ${stackedSection ? "" : "max-[1120px]:hidden"}`}
+            className={`${studioScroll} grid auto-rows-max content-start gap-1 border-rule px-2.5 max-[960px]:hidden max-[1120px]:col-span-full max-[1120px]:grid-cols-[minmax(0,1fr)_3.75rem] max-[1120px]:items-center max-[1120px]:border-b max-[1120px]:bg-paper max-[1120px]:px-1 min-[1120px]:border-r min-[1120px]:py-5 ${stackedSection ? "" : "max-[1120px]:hidden"}`}
             aria-label="CV sections"
           >
-            <h2 className="mb-2 px-3 text-[11px] font-semibold tracking-[0.12em] text-[#60746b] uppercase max-[1120px]:hidden">
+            <h2 className="mx-3 mb-2 border-b border-rule pb-3 font-display text-[1.7rem] leading-tight font-semibold tracking-[-0.045em] text-ink max-[1120px]:hidden">
               Sections
             </h2>
             <div className="grid max-h-[min(30dvh,9rem)] grid-cols-6 gap-0.5 overflow-y-auto overscroll-contain p-1 [scrollbar-width:thin] min-[1120px]:contents">
               {nav}
             </div>
             {manageButton}
+            <FileLabel
+              className="mt-2 min-w-0 gap-1.5 px-2.5 text-muted max-[1120px]:hidden min-[1120px]:text-sm [&_small]:hidden [&_svg]:size-4"
+              draft={draft}
+            />
           </nav>
           {writing ? (
             <WriteDocument
@@ -708,7 +713,7 @@ export function Edit(props: Props) {
               <div className={`min-h-0 min-w-0 ${view === "Page" ? "" : "max-[960px]:hidden"}`}>
                 <button
                   type="button"
-                  className="sr-only z-20 min-h-11 min-w-11 rounded-lg bg-white text-sm font-semibold text-[#095943] focus:not-sr-only focus:absolute focus:px-3 max-[960px]:hidden"
+                  className="sr-only z-20 min-h-11 min-w-11 rounded-lg bg-white text-sm font-semibold text-cobalt focus:not-sr-only focus:absolute focus:px-3 max-[960px]:hidden"
                   onClick={() => focusOn("section-editor")}
                 >
                   Skip to fields
@@ -719,33 +724,33 @@ export function Edit(props: Props) {
                 id="section-editor"
                 tabIndex={-1}
                 aria-label={settings ? "Page settings" : "Section editor"}
-                className={`flex min-h-0 min-w-0 flex-col border-[#dce5df] min-[960px]:border-l ${view === "Page" ? "max-[960px]:hidden" : ""}`}
+                className={`flex min-h-0 min-w-0 flex-col border-rule min-[960px]:border-l ${view === "Page" ? "max-[960px]:hidden" : ""}`}
               >
                 {settings && (
                   <PageSettings cv={cv} change={(cv) => update({ cv })} back={() => write()} />
                 )}
                 <div className={settings ? "hidden" : "flex min-h-0 flex-1 flex-col"}>
-                  <div className="mx-auto flex w-full max-w-2xl shrink-0 items-center gap-2 border-b border-[#e4ebe6] px-4 py-1 min-[960px]:py-2 min-[1120px]:px-5 min-[1120px]:py-3">
-                    <h2 className="min-w-0 flex-1 text-lg leading-tight font-[650] tracking-tight wrap-anywhere text-[#142f26]">
+                  <div className="mx-auto flex w-full max-w-2xl shrink-0 items-center gap-2 border-b border-rule px-4 py-1 min-[960px]:py-2 min-[1120px]:px-5 min-[1120px]:py-3">
+                    <h2 className="min-w-0 flex-1 font-display text-[1.75rem] leading-tight font-semibold tracking-[-0.045em] wrap-anywhere text-ink">
                       <span className="max-[960px]:hidden">{sectionTitle}</span>
                       <Button
                         ref={sectionTrigger}
                         aria-label={`Choose section · ${sectionTitle}`}
                         aria-haspopup="dialog"
                         aria-expanded={sectionDialog === "picker"}
-                        className="-ml-2 max-w-[calc(100%+0.5rem)] gap-1.5 rounded-lg px-2 py-1 text-left text-[1.0625rem] leading-tight font-[650] tracking-tight hover:bg-[#edf6f0] min-[960px]:hidden"
+                        className="-ml-2 max-w-[calc(100%+0.5rem)] gap-1.5 rounded-lg px-2 py-1 text-left text-[1.375rem] leading-tight font-semibold tracking-[-0.04em] text-ink hover:bg-tint min-[960px]:hidden"
                         onClick={(event) => {
                           event.currentTarget.focus({ preventScroll: true });
                           setSectionDialog("picker");
                         }}
                       >
                         <span className="line-clamp-2 min-w-0 wrap-anywhere">{sectionTitle}</span>
-                        <ChevronDown className="size-5 shrink-0 rounded-full bg-[#e5f4eb] p-0.5" />
+                        <ChevronDown className="size-5 shrink-0 rounded-full bg-marker p-0.5 text-ink" />
                       </Button>
                     </h2>
                     {!props.compact && item && rows.length > 0 && (
                       <Button
-                        className="shrink-0 gap-1.5 rounded-lg bg-[#e5f4eb] px-2.5 text-sm font-semibold hover:bg-[#cee9da] max-[360px]:px-2"
+                        className="shrink-0 gap-1.5 rounded-lg border border-rule bg-white px-2.5 text-sm font-semibold hover:bg-tint max-[360px]:px-2"
                         id="add"
                         onClick={add}
                       >
@@ -771,7 +776,7 @@ export function Edit(props: Props) {
                         open={sourcesOpen}
                         onToggle={(event) => setSourcesOpen(event.currentTarget.open)}
                       >
-                        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg bg-[#f3f6f4] px-3 py-2 text-sm font-medium text-[#476054] group-open:mb-2 hover:bg-[#eaf1ec] [&::-webkit-details-marker]:hidden">
+                        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg bg-tint px-3 py-2 text-sm font-medium text-ink group-open:mb-2 hover:bg-marker/40 [&::-webkit-details-marker]:hidden">
                           {props.sources.count ? (
                             <CircleAlert size={16} className="text-[#9c5816]" />
                           ) : (
@@ -801,7 +806,7 @@ export function Edit(props: Props) {
                       <div className={`${panel} grid justify-items-center gap-3 p-6 text-center`}>
                         <Icon size={24} />
                         <h2 className={subheading}>No {sectionTitle?.toLowerCase()}</h2>
-                        <p className="text-[#52625d]">
+                        <p className="text-muted">
                           Add {kind === "Custom" ? "an" : "a"} {item} or leave this section out of your
                           PDF.
                         </p>
@@ -825,7 +830,7 @@ export function Edit(props: Props) {
         )}
       </main>
       {!props.compact && (
-        <footer className="grid grid-cols-[repeat(4,minmax(0,1fr))_minmax(4.5rem,1.25fr)] gap-1 border-t border-[#d6ddd7] bg-white px-2 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] min-[560px]:pt-0.5 min-[560px]:pb-[calc(2px+env(safe-area-inset-bottom))] min-[960px]:hidden">
+        <footer className="grid grid-cols-[repeat(4,minmax(0,1fr))_minmax(4.5rem,1.25fr)] gap-1 border-t border-rule bg-paper px-2 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] min-[560px]:pt-0.5 min-[560px]:pb-[calc(2px+env(safe-area-inset-bottom))] min-[960px]:hidden">
           {(["Write", "Fields", "Page", "Layout"] as const).map((name) => {
             const TabIcon = {
               Write: PencilLine,
@@ -836,7 +841,7 @@ export function Edit(props: Props) {
             return (
               <Button
                 key={name}
-                className="gap-1 text-xs text-[#466257] aria-pressed:bg-[#e5f4eb] aria-pressed:font-semibold aria-pressed:text-[#084c39] max-[560px]:flex-col min-[560px]:text-sm"
+                className="gap-1 text-xs text-muted aria-pressed:bg-marker/70 aria-pressed:font-semibold aria-pressed:text-ink max-[560px]:flex-col min-[560px]:text-sm"
                 aria-pressed={view === name}
                 onClick={() => {
                   if (name === "Write") write();
@@ -860,13 +865,13 @@ export function Edit(props: Props) {
                 key={id}
                 ref={id === section ? pickedSection : undefined}
                 aria-pressed={id === section}
-                className="min-h-12 justify-start gap-3 px-3 py-2 text-left text-[#294b3f] focus-visible:-outline-offset-3! aria-pressed:bg-[#e5f4eb] aria-pressed:font-semibold aria-pressed:text-[#095943] min-[560px]:landscape:min-h-11 min-[560px]:landscape:gap-2"
+                className={`${activeSectionStyle} min-h-12 justify-start gap-3 px-3 py-2 text-left text-ink focus-visible:-outline-offset-3! min-[560px]:landscape:min-h-11 min-[560px]:landscape:gap-2`}
                 onClick={() => choose(id)}
               >
                 <Icon className="size-[18px] shrink-0" />
                 <span className="mr-auto min-w-0 wrap-anywhere">{title}</span>
                 {issue && (
-                  <span className="shrink-0 text-[#a04713]">
+                  <span className="shrink-0 text-[#8e4209]">
                     <CircleAlert size={16} />
                     <span className="sr-only">{issue.message}</span>
                   </span>
@@ -875,9 +880,9 @@ export function Edit(props: Props) {
               </Button>
             ))}
           </div>
-          <div className="mt-3 border-t border-[#dce6df] pt-3">
+          <div className="mt-3 border-t border-rule pt-3">
             <Button
-              className="w-full gap-2 border border-[#b6cbc0] px-3 font-semibold"
+              className="w-full gap-2 border border-ink/30 px-3 font-semibold"
               aria-haspopup="dialog"
               onClick={() => setSectionDialog("manage")}
             >

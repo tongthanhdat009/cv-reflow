@@ -125,10 +125,10 @@ export function App() {
   const conflict = status === "conflict";
   const failed = status === "error" || status === "read-error" || conflict;
   const saving = status === "saving";
-  const badge = !loading && draft && (step === "Edit" || step === "Export") && (
+  const badge = !loading && draft && step !== "Upload" && (
     <span
       role="status"
-      className={`flex items-center gap-1.5 text-[0.8125rem] min-[760px]:text-sm [&_svg]:size-4 ${failed ? "text-[#992f1c]" : "text-[#095943]"}`}
+      className={`flex items-center gap-1.5 text-[0.8125rem] min-[760px]:text-sm [&_svg]:size-4 ${failed ? "text-[#992f1c]" : "text-ink"}`}
     >
       {failed ? (
         <>

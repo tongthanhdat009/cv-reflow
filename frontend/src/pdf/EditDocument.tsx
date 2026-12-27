@@ -2,6 +2,7 @@ import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from "re
 import { ListFilter, LoaderCircle, Maximize, Minus, Plus, ZoomIn, ZoomOut } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { layoutOf, rowsOf, type Draft, type Target } from "../cv/model";
+import { deskSurface } from "../layout";
 import { Button, Modal } from "../ui";
 import type { Preview } from "./usePreview";
 import { usePdf } from "./Viewer";
@@ -69,7 +70,7 @@ function PageImage({
       {!painted && !failed && (
         <div
           role="status"
-          className="absolute inset-x-0 top-16 flex items-center justify-center gap-2 text-sm text-[#426558]"
+          className="absolute inset-x-0 top-16 flex items-center justify-center gap-2 text-sm text-body"
         >
           <LoaderCircle aria-hidden="true" size={18} className="motion-safe:animate-spin" />
           Preparing page {number}…
@@ -220,11 +221,53 @@ export function EditDocument({ preview, draft, select }: Props) {
   return (
     <section
       aria-label="Editable document"
-      className="@container/document relative flex h-full min-h-0 flex-col bg-[#e7ecea]"
+      className={`@container/document relative flex h-full min-h-0 flex-col ${deskSurface}`}
     >
+      {pages > 0 && !failed && !error && (
+        <div className="flex shrink-0 items-center justify-center gap-0.5 bg-paper px-1.5 text-[13px] font-medium whitespace-nowrap text-ink tabular-nums max-[960px]:order-last max-[960px]:border-t max-[960px]:border-rule min-[960px]:mx-auto min-[960px]:mt-4 min-[960px]:w-[calc(100%-2rem)] min-[960px]:max-w-[500px] min-[960px]:rounded-xl min-[960px]:py-1 min-[960px]:shadow-tools [&_button]:text-ink [&_svg]:size-4">
+          <Button
+            className="mr-auto gap-1.5 px-2"
+            aria-label="Choose a field"
+            title="Choose a field"
+            aria-haspopup="dialog"
+            disabled={!ready}
+            onClick={() => setChoices(ready?.regions.filter((region) => region.page === page) ?? [])}
+          >
+            <ListFilter />
+            <span className="hidden @min-[27rem]/document:inline">Choose a field</span>
+          </Button>
+          <span className="inline-flex items-center gap-2 px-2" aria-live="polite">
+            {(!ready || !pdf) && (
+              <LoaderCircle className="motion-safe:animate-spin" aria-label="Updating" />
+            )}
+            {page} / {pages}
+          </span>
+          <span className="mx-1 h-4 w-px bg-rule" />
+          <Button aria-label="Zoom out" disabled={zoom <= 50} onClick={() => setZoom(zoom - 10)}>
+            <Minus />
+          </Button>
+          <Button
+            aria-label={zoom < 180 ? "Zoom to 180% at selected field" : "Reset zoom to 100%"}
+            className="gap-1 px-2 text-[13px] underline decoration-ink/35 underline-offset-4"
+            onClick={() => {
+              setZoom(zoom < 180 ? 180 : 100);
+              requestAnimationFrame(() => reveal(scroll.current, marker.current));
+            }}
+          >
+            {zoom < 180 ? <ZoomIn /> : <ZoomOut />}
+            {zoom}%
+          </Button>
+          <Button aria-label="Zoom in" disabled={zoom >= 180} onClick={() => setZoom(zoom + 10)}>
+            <Plus />
+          </Button>
+          <Button aria-label="Fit width" title="Fit width" onClick={() => setZoom(100)}>
+            <Maximize />
+          </Button>
+        </div>
+      )}
       <div
         ref={scroll}
-        className="min-h-0 flex-1 overflow-auto overscroll-contain scroll-py-10 px-3 pt-4 pb-6 [scrollbar-color:#b8c7c1_transparent] [scrollbar-width:thin] min-[960px]:px-6 min-[960px]:pt-6"
+        className="min-h-0 flex-1 overflow-auto overscroll-contain scroll-py-10 px-3 pt-4 pb-6 [scrollbar-color:#29306177_transparent] [scrollbar-width:thin] min-[960px]:px-[7%] min-[960px]:pt-5"
       >
         {failed || error ? (
           <div
@@ -245,7 +288,7 @@ export function EditDocument({ preview, draft, select }: Props) {
                 <div
                   key={number}
                   data-sheet={number}
-                  className="relative aspect-[210/297] w-full bg-white shadow-[0_2px_5px_#17362b0d,0_10px_24px_#17362b10] ring-1 ring-black/5"
+                  className="relative aspect-[210/297] w-full bg-white shadow-sheet ring-1 ring-black/5"
                 >
                   <PageImage document={pdf} number={number} retry={reload}>
                     <button
@@ -270,7 +313,7 @@ export function EditDocument({ preview, draft, select }: Props) {
                             aria-hidden="true"
                             data-current={ready && region === active ? "" : undefined}
                             ref={region === active ? marker : undefined}
-                            className="absolute cursor-text rounded-[3px] transition-colors hover:bg-emerald-500/10 hover:ring-1 hover:ring-[#289874] data-current:bg-emerald-500/5 data-current:ring-1 data-current:ring-[#289874]/65"
+                            className="absolute cursor-text rounded-[3px] transition-colors hover:bg-cobalt/10 hover:ring-1 hover:ring-cobalt data-current:bg-marker/50 data-current:ring-1 data-current:ring-[#c48e19] data-current:mix-blend-multiply"
                             style={{
                               left: `${region.left * 100}%`,
                               width: `${(region.right - region.left) * 100}%`,
@@ -287,14 +330,14 @@ export function EditDocument({ preview, draft, select }: Props) {
             })}
           </div>
         ) : (
-          <div className="grid min-h-64 place-content-center text-[#426558]" role="status">
+          <div className="grid min-h-64 place-content-center text-body" role="status">
             <LoaderCircle className="motion-safe:animate-spin" aria-label="Preparing PDF" />
           </div>
         )}
       </div>
       {choices.length > 0 && (
         <Modal title="Choose a field" close={() => setChoices([])}>
-          <div className="grid divide-y divide-[#dce5df]">
+          <div className="grid divide-y divide-rule">
             {choices.map((region) => (
               <Button
                 key={`${region.target.id}:${region.target.field}:${region.top}:${region.left}`}
@@ -306,48 +349,6 @@ export function EditDocument({ preview, draft, select }: Props) {
             ))}
           </div>
         </Modal>
-      )}
-      {pages > 0 && !failed && !error && (
-        <div className="flex shrink-0 items-center justify-center gap-0.5 border-t border-[#d2ded7] bg-[#f8faf9] px-1.5 text-[13px] font-medium whitespace-nowrap text-[#224d40] tabular-nums [&_button]:text-[#224d40] [&_button]:hover:bg-[#e5eee8] [&_svg]:size-4">
-          <Button
-            className="mr-auto gap-1.5 px-2"
-            aria-label="Choose a field"
-            title="Choose a field"
-            aria-haspopup="dialog"
-            disabled={!ready}
-            onClick={() => setChoices(ready?.regions.filter((region) => region.page === page) ?? [])}
-          >
-            <ListFilter />
-            <span className="hidden @min-[27rem]/document:inline">Choose a field</span>
-          </Button>
-          <span className="inline-flex items-center gap-2 px-2" aria-live="polite">
-            {(!ready || !pdf) && (
-              <LoaderCircle className="motion-safe:animate-spin" aria-label="Updating" />
-            )}
-            {page} / {pages}
-          </span>
-          <span className="mx-1 h-4 w-px bg-[#cbdbd3]" />
-          <Button aria-label="Zoom out" disabled={zoom <= 50} onClick={() => setZoom(zoom - 10)}>
-            <Minus />
-          </Button>
-          <Button
-            aria-label={zoom < 180 ? "Zoom to 180% at selected field" : "Reset zoom to 100%"}
-            className="gap-1 px-2 text-[13px] underline decoration-[#94b4a8] underline-offset-4"
-            onClick={() => {
-              setZoom(zoom < 180 ? 180 : 100);
-              requestAnimationFrame(() => reveal(scroll.current, marker.current));
-            }}
-          >
-            {zoom < 180 ? <ZoomIn /> : <ZoomOut />}
-            {zoom}%
-          </Button>
-          <Button aria-label="Zoom in" disabled={zoom >= 180} onClick={() => setZoom(zoom + 10)}>
-            <Plus />
-          </Button>
-          <Button aria-label="Fit width" title="Fit width" onClick={() => setZoom(100)}>
-            <Maximize />
-          </Button>
-        </div>
       )}
     </section>
   );
