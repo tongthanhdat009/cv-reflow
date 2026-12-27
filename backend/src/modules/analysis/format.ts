@@ -536,3 +536,20 @@ export function parseAnalysis(output: string, pages: string[][]) {
 }
 
 export type Analysis = ReturnType<typeof parseAnalysis>;
+
+export function hasSilentOmission({ cv, pending }: Analysis, pages: string[][]) {
+  if (pending.length) return false;
+  const visible = cv.layout.filter((section) => !section.hidden);
+  const titles = new Set(visible.map((section) => headingKey(section.title)));
+  const kinds = new Set(visible.map((section) => section.id));
+  return pages.some((page) => {
+    const keys = page.map(headingKey);
+    if (!keys.some((key) => titles.has(key))) return false;
+    return keys.some((key, index) => {
+      const kind = headingKinds.get(key);
+      if (!kind || kind === "Custom" || kinds.has(kind) || titles.has(key)) return false;
+      const next = keys[index + 1];
+      return Boolean(next && !headingKinds.has(next) && !titles.has(next));
+    });
+  });
+}
