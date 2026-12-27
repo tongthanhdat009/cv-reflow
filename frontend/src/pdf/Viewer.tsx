@@ -3,7 +3,7 @@ import { BookOpen, ChevronLeft, ChevronRight, FileText, Maximize2, Minus, Plus }
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { type Row, sourceLineIndex } from "../cv/model";
 import { type Line, readingLines } from "../cv/parse";
-import { panel, wait } from "../layout";
+import { deskSurface, panel, wait } from "../layout";
 import { Button, Modal, Switch } from "../ui";
 import type { Preview } from "./usePreview";
 
@@ -186,7 +186,7 @@ function Paper({
   if (text)
     return (
       <article
-        className={`flex-1 overflow-auto -outline-offset-3! border-t border-[#d6ddd7] p-5 whitespace-pre-wrap [&>div]:mb-1.5 ${page === 1 ? "[&>div:first-child]:mb-3 [&>div:first-child]:text-2xl [&>div:first-child]:font-[550]" : ""}`}
+        className={`flex-1 overflow-auto -outline-offset-3! border-t border-rule p-5 whitespace-pre-wrap [&>div]:mb-1.5 ${page === 1 ? "[&>div:first-child]:mb-3 [&>div:first-child]:text-2xl [&>div:first-child]:font-[550]" : ""}`}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: allow keyboard scrolling across browsers.
         tabIndex={0}
         aria-label="PDF text"
@@ -197,7 +197,7 @@ function Paper({
             ? lines.map((line) => (
                 <div
                   className={
-                    /^[A-Z ]{4,}$/.test(line.text) ? "mt-5 font-semibold text-[#095943]" : undefined
+                    /^[A-Z ]{4,}$/.test(line.text) ? "mt-5 font-semibold text-ink" : undefined
                   }
                   key={`${line.page}-${line.y}-${line.x}-${line.text}`}
                 >
@@ -214,19 +214,19 @@ function Paper({
         ref={stage}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: allow keyboard scrolling across browsers.
         tabIndex={0}
-        className={`flex-1 overflow-auto p-[22px] -outline-offset-3! [scrollbar-color:#798a82_transparent] [scrollbar-width:thin] ${expanded ? "max-[960px]:p-2" : "max-[960px]:p-2.5"}`}
+        className={`flex-1 overflow-auto -outline-offset-3! [scrollbar-color:#29306177_transparent] [scrollbar-width:thin] ${expanded ? "p-2 min-[960px]:p-6" : "p-2.5 min-[960px]:px-[8%] min-[960px]:py-5"}`}
         aria-label={`PDF preview, page ${page}`}
         aria-busy={busy}
       >
         <div
-          className="mx-auto w-max bg-white shadow-[0_1px_3px_#0c30271a,0_8px_28px_-6px_#0c30272b] ring-1 ring-[#143f300a]"
+          className="mx-auto w-max bg-white shadow-sheet ring-1 ring-black/5"
           ref={sheet}
         />
       </section>
       {busy && (
         <div
           role="status"
-          className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-lg bg-white px-3 py-1.5 text-sm text-[#095943] shadow-sm"
+          className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-lg bg-white px-3 py-1.5 text-sm text-ink shadow-sm"
         >
           {rendered ? "Updating PDF…" : "Preparing PDF…"}
         </div>
@@ -255,12 +255,12 @@ const viewerSize = {
   Review: "max-[960px]:hidden",
   Edit: "max-[1200px]:hidden",
   Export:
-    "h-[304px] max-[960px]:min-h-0 max-[960px]:grow min-[560px]:max-[960px]:landscape:col-start-2 min-[560px]:max-[960px]:landscape:row-span-full min-[560px]:max-[960px]:landscape:h-auto min-[960px]:h-[max(440px,var(--vh)-192px)] min-[960px]:[@media(max-height:820px)]:h-[max(440px,var(--vh)-164px)]",
+    "h-[304px] max-[960px]:min-h-0 max-[960px]:grow min-[560px]:max-[960px]:landscape:col-start-2 min-[560px]:max-[960px]:landscape:row-span-full min-[560px]:max-[960px]:landscape:h-auto min-[960px]:h-full",
 };
 const toolbar = {
-  Review: "max-w-[560px] pl-5",
+  Review: "max-w-[552px] min-[960px]:pl-4",
   Edit: "max-w-[520px] max-[1321px]:gap-0",
-  Export: "max-[1200px]:gap-0 max-[1200px]:px-1.5 max-[960px]:min-h-[58px] max-[960px]:py-1",
+  Export: "max-w-[760px] max-[1200px]:gap-0 max-[1200px]:px-1.5 max-[960px]:min-h-[58px] max-[960px]:py-1",
 };
 
 function Panel({
@@ -285,7 +285,7 @@ function Panel({
     media.addEventListener("change", resize);
     return () => media.removeEventListener("change", resize);
   }, []);
-  const zoom = choice ?? (!expanded && mode === "Review" ? "Fit page" : "Fit width");
+  const zoom = choice ?? "Fit width";
   const isText = expanded && p.reader === "Text";
   const version = p.original ? "Original" : "Edited";
   const label = `Page ${p.page} of ${p.pages}`;
@@ -306,13 +306,12 @@ function Panel({
     else if (next) setZoom(next);
     else if (direction < 0 && zoom === "Fit width") setZoom("Fit page");
   }
-  const studio = mode !== "Export" && !expanded;
-  const frame = studio
-    ? "min-h-0 min-w-0 border-l border-[#d7e3dc] bg-[#e9f0eb] bg-[radial-gradient(#c4d5cb_0.8px,transparent_0.8px)] bg-size-[16px_16px] pt-5"
-    : `${panel} min-h-min [&_[aria-busy]]:bg-[#e2e9e4]`;
-  const bar = studio
-    ? "mx-auto w-[calc(100%-40px)] rounded-2xl bg-[#133e33] p-1.5 text-white shadow-[0_4px_12px_#1439321a] [&_button]:hover:bg-white/15 [&_button]:hover:text-white [&_:focus-visible]:outline-[#b3f7cf]! [&_small]:text-[#d1e5dc]"
-    : "min-h-16 py-1.5 pr-3 pl-3.5";
+  const frame = expanded
+    ? `${panel} min-h-min [&_[aria-busy]]:bg-tint`
+    : `${deskSurface} min-h-0 min-w-0 max-[960px]:rounded-lg min-[960px]:pt-4`;
+  const bar = expanded
+    ? "min-h-16 py-1.5 pr-3 pl-3.5"
+    : "bg-paper text-body shadow-tools max-[960px]:border max-[960px]:border-rule min-[960px]:mx-auto min-[960px]:w-[calc(100%-40px)] min-[960px]:rounded-xl min-[960px]:px-2 min-[960px]:py-1";
   const size = expanded
     ? "min-h-40 h-[calc(var(--vh)-82px)] min-[960px]:h-[calc(var(--vh)-122px)]"
     : viewerSize[mode];
@@ -341,7 +340,6 @@ function Panel({
           </b>
         ) : (
           <Switch
-            studio={studio}
             buttonWidth={mode === "Edit" ? "w-20 max-[1321px]:w-[66px]" : "max-[1200px]:w-16"}
             options={["Original", "Edited"]}
             active={version}
@@ -349,7 +347,7 @@ function Panel({
           />
         )}
         <small
-          className={`whitespace-nowrap ${mode !== "Review" || expanded ? "ml-auto" : ""} ${p.pages > 1 && !expanded ? "invisible" : ""} ${mode === "Export" && !expanded ? "max-[1200px]:hidden" : "max-[1321px]:text-[0.8125rem]"}`}
+          className={`whitespace-nowrap ${mode !== "Review" || expanded ? "ml-auto" : ""} ${p.pages > 1 && !expanded ? "invisible" : ""} ${expanded ? "max-[1321px]:text-[0.8125rem]" : mode === "Export" ? "max-[1200px]:hidden" : "max-[1080px]:hidden"}`}
         >
           {expanded && p.pages > 1 ? (
             version
@@ -362,7 +360,7 @@ function Panel({
         </small>
         {!isText && (
           <div
-            className={`flex items-center [&_button]:text-inherit ${zoomAlign} ${expanded ? "" : "after:ml-1.5 after:h-6 after:w-px after:bg-[#d6ddd7] max-[960px]:after:hidden"}`}
+            className={`flex items-center [&_button]:text-inherit ${zoomAlign} ${expanded ? "" : "after:ml-1.5 after:h-6 after:w-px after:bg-rule max-[960px]:after:hidden"}`}
           >
             <Button
               aria-label="Zoom out"
@@ -372,7 +370,7 @@ function Panel({
               <Minus />
             </Button>
             <select
-              className={`min-h-11 cursor-pointer rounded-lg px-1 font-[520] ${studio ? "bg-[#133e33] text-white" : "bg-white text-[#095943]"} ${expanded ? "" : "max-[960px]:hidden"}`}
+              className={`min-h-11 cursor-pointer rounded-lg px-1 font-[520] bg-transparent text-ink ${expanded ? "" : "max-[960px]:hidden"}`}
               aria-label="Zoom"
               value={zoom}
               onChange={(e) => setZoom(e.target.value)}
@@ -388,10 +386,10 @@ function Panel({
         )}
         {!expanded && (
           <>
-            {mode === "Export" && (
-              <Button className="max-[960px]:hidden min-[1200px]:px-2" onClick={() => p.open("Text")}>
+            {mode !== "Edit" && (
+              <Button className="shrink-0 gap-1.5 text-ink max-[960px]:hidden min-[1200px]:px-2" title="Read text" onClick={() => p.open("Text")}>
                 <BookOpen />
-                Read text
+                <span className="max-[1040px]:sr-only">Read text</span>
               </Button>
             )}
             <Button
@@ -407,7 +405,7 @@ function Panel({
       </div>
       {p.pages > 1 && (
         <div
-          className={`flex shrink-0 items-center justify-center gap-4 @max-[21rem]/screen:gap-1 ${studio ? "mx-auto mt-2 rounded-xl bg-white shadow-sm" : "border-t border-[#d6ddd7]"}`}
+          className={`flex shrink-0 items-center justify-center gap-4 @max-[21rem]/screen:gap-1 ${expanded ? "border-t border-rule" : "mx-auto mt-1 rounded-lg bg-paper shadow-tools min-[960px]:mt-2"}`}
         >
           <Button
             aria-label="Previous page"

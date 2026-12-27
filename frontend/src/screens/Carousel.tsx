@@ -2,8 +2,8 @@ import { type KeyboardEvent, useEffect, useEffectEvent, useLayoutEffect, useStat
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "../ui";
 
-const navigationButton =
-  "rounded-full border border-[#b7ccc1] bg-white text-[#103e32] hover:border-[#103e32] hover:bg-[#103e32] hover:text-white aria-disabled:opacity-40 aria-disabled:hover:border-[#b7ccc1] aria-disabled:hover:bg-white aria-disabled:hover:text-[#103e32]";
+export const navigationButton =
+  "size-11 rounded-full border border-[#0c1a78]/40 text-[#0c1a78] hover:border-[#0c1a78] hover:bg-[#ffdf78] hover:text-[#0c1a78] aria-disabled:cursor-default aria-disabled:border-[#0c1a78]/15 aria-disabled:bg-transparent aria-disabled:text-[#0c1a78]/40 [&_svg]:size-5";
 
 export function useCarousel(count: number, suspended = false) {
   const [rail, setRail] = useState<HTMLDivElement | null>(null);
@@ -155,71 +155,62 @@ export function useCarousel(count: number, suspended = false) {
 
 interface CarouselProps {
   carousel: ReturnType<typeof useCarousel>;
-  item: "template" | "testimonial";
 }
 
-export function CarouselArrows({ carousel, item }: CarouselProps) {
+export function CarouselArrows({ carousel }: CarouselProps) {
   const { first, activePage, pageCount, previousPage, nextPage, goTo } = carousel;
   if (pageCount <= 1) return null;
   return (
     <>
       <Button
         className={navigationButton}
-        aria-controls={`${item}-cards`}
-        aria-label={`Previous ${item}s`}
+        aria-controls="template-cards"
+        aria-label="Previous templates"
         aria-disabled={first === 0}
         onClick={() => goTo(previousPage)}
       >
-        <ArrowLeft size={21} />
+        <ArrowLeft />
       </Button>
       <Button
         className={navigationButton}
-        aria-controls={`${item}-cards`}
-        aria-label={`Next ${item}s`}
+        aria-controls="template-cards"
+        aria-label="Next templates"
         aria-disabled={activePage === pageCount - 1}
         onClick={() => goTo(nextPage)}
       >
-        <ArrowRight size={21} />
+        <ArrowRight />
       </Button>
     </>
   );
 }
 
-export function CarouselPages({ carousel, item }: CarouselProps) {
+export function CarouselPages({ carousel }: CarouselProps) {
   const { pageCount, activePage, goTo, setProgress } = carousel;
   if (pageCount <= 1) return null;
-  const firstDot = Math.max(0, Math.min(activePage - 3, pageCount - 7));
-  const dots = Array.from({ length: Math.min(7, pageCount) }, (_, offset) => firstDot + offset);
+  const start = Math.max(0, Math.min(activePage - 2, pageCount - 5));
+  const pages = Array.from({ length: Math.min(5, pageCount) }, (_, offset) => start + offset);
   return (
     <fieldset
-      aria-label={item === "template" ? "Template pages" : "Testimonial pages"}
-      className="mt-3 flex min-w-0 flex-wrap justify-center min-[900px]:mt-5"
+      aria-label="Template pages"
+      className="mt-3 flex min-w-0 flex-wrap justify-center sm:mt-5"
     >
-      {dots.map((dot) => {
-        const active = dot === activePage;
-        const edge = (dot === firstDot && dot > 0) || (dot === dots.at(-1) && dot < pageCount - 1);
+      {pages.map((page) => {
+        const active = page === activePage;
         return (
           <button
-            key={dot}
+            key={page}
             type="button"
-            className="group grid size-11 cursor-pointer place-items-center rounded-full motion-safe:transition-[width] motion-safe:duration-200 min-[400px]:aria-[current=page]:w-16"
-            aria-controls={`${item}-cards`}
-            aria-label={`Show ${item} page ${dot + 1} of ${pageCount}`}
+            className="group grid h-11 w-12 cursor-pointer place-items-center rounded-sm px-1 sm:w-16"
+            aria-controls="template-cards"
+            aria-label={`Show template page ${page + 1} of ${pageCount}`}
             aria-current={active ? "page" : undefined}
-            onClick={() => goTo(dot)}
+            onClick={() => goTo(page)}
           >
-            {active ? (
-              <span className="h-2 w-9 overflow-hidden rounded-full bg-[#a4c8ba] ring-1 ring-[#526d61] min-[400px]:w-12">
-                <span
-                  ref={setProgress}
-                  className="block size-full origin-left rounded-full bg-[#095943]"
-                />
-              </span>
-            ) : (
-              <span
-                className={`rounded-full bg-[#526d61] motion-safe:transition-colors group-hover:bg-[#095943] ${edge ? "size-1.5" : "size-2"}`}
-              />
-            )}
+            <span className="h-1 w-full overflow-hidden rounded-full bg-[#0c1a78]/15 group-hover:bg-[#0c1a78]/40 group-aria-[current=page]:bg-[#ffce43]">
+              {active && (
+                <span ref={setProgress} className="block size-full origin-left rounded-full bg-[#102bea]" />
+              )}
+            </span>
           </button>
         );
       })}

@@ -107,7 +107,7 @@ export function ManageSections({
           <Button
             aria-label={visibility}
             title={visibility}
-            className={hidden ? "text-[#52625d]" : ""}
+            className={hidden ? "text-muted" : ""}
             onClick={() => {
               setLayout(layout.with(index, { ...item, hidden: !hidden }));
               setSpeech(`${name} ${hidden ? "shown" : "hidden"}.`);
@@ -117,7 +117,7 @@ export function ManageSections({
           </Button>
           <input
             id={`title-${id}`}
-            className={`min-h-11 min-w-11 flex-1 rounded-lg border border-[#70837a] px-2 placeholder:text-[#52625d] aria-invalid:border-[#992f1c] ${hidden ? "bg-[#f0f3ef] text-[#52625d]" : ""}`}
+            className={`min-h-11 min-w-11 flex-1 rounded-md border border-ink/35 px-2 focus:border-cobalt placeholder:text-muted aria-invalid:border-[#992f1c] ${hidden ? "bg-tint text-muted" : "bg-white"}`}
             aria-label={`Section name · ${name}`}
             aria-invalid={!!error}
             aria-describedby={error ? `error-${id}` : undefined}
@@ -158,20 +158,20 @@ export function ManageSections({
             save();
           }}
         >
-          <p className="mb-2 text-sm text-[#52625d]">
+          <p className="mb-2 text-sm text-muted">
             Contact stays at the top. Hidden sections stay in your draft and are left out of the PDF.
           </p>
           <ol
             aria-label="Section order"
-            className="@container/sections divide-[#d6ddd7] max-[400px]:divide-y"
+            className="@container/sections divide-rule max-[400px]:divide-y"
           >
             {layout.map(section)}
           </ol>
           <div className="sr-only" aria-live="polite">
             {speech}
           </div>
-          <div className="mt-1 flex flex-wrap items-center justify-between border-t border-[#d6ddd7] pt-1.5">
-            <h3 className="font-semibold">Add section</h3>
+          <div className="mt-1 flex flex-wrap items-center justify-between border-t border-rule pt-1.5">
+            <h3 className="font-display text-xl font-semibold tracking-tight text-ink">Add section</h3>
             <Button className="gap-1 text-sm" aria-label="Add custom section" onClick={() => add("")}>
               <Plus />
               Custom section
@@ -181,7 +181,7 @@ export function ManageSections({
             {presets.map((title) => (
               <Button
                 key={title}
-                className="gap-1 bg-[#edf4ef] text-sm"
+                className="gap-1 border border-rule bg-paper text-sm text-ink hover:border-cobalt hover:bg-tint"
                 aria-label={`Add ${title}`}
                 disabled={names.has(titleKey(title))}
                 onClick={() => add(title)}
@@ -191,7 +191,7 @@ export function ManageSections({
               </Button>
             ))}
           </div>
-          <div className="sticky -bottom-4 mt-2 flex flex-wrap items-center justify-end gap-x-6 border-t border-[#d6ddd7] bg-white pt-2 pb-2 min-[760px]:-bottom-6">
+          <div className="sticky -bottom-4 mt-2 flex flex-wrap items-center justify-end gap-x-6 border-t border-rule bg-white pt-2 pb-2 min-[760px]:-bottom-6">
             <Button onClick={close}>Cancel</Button>
             <Button type="submit" variant="primary">
               Apply

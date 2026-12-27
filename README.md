@@ -17,7 +17,7 @@ cp .env.example .env
 npm run dev
 ```
 
-1. Open [CV Reflow](http://127.0.0.1:5173/) and choose **Try a sample CV**.
+1. Open [CV Reflow](http://127.0.0.1:5173/) and choose **Try a sample** in the header. On a phone, choose **Try sample**.
 2. Select **Check date**. The sample leaves the first job's **End date** blank. Enter `May 2024` to match the original PDF.
 3. Wait for **Saved**. Reload to check your edit.
 4. Select **Preview PDF** (**Preview** on mobile), then **Download PDF**.
@@ -95,9 +95,11 @@ The browser tests also check keyboard focus, a minimum target size of 44 × 44 C
 
 ## Landing page samples
 
-The employer carousel and quotes use illustrative data. The page serves the wordmarks and portraits locally. Logo sources are [gilbarbara/logos](https://github.com/gilbarbara/logos/tree/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos) and [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Amazon_2024.svg).
+Drag the slider to compare the Classic and Signal templates with the same fictional CV. Select **View sample PDF** to open the [sample file](frontend/public/cv-reflow-sample.pdf).
 
-The nine fictional profiles use stock portraits from Unsplash.
+The carousel shows examples of companies where a reader might apply. Logo sources are [gilbarbara/logos](https://github.com/gilbarbara/logos/tree/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos) and [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Amazon_2024.svg).
+
+The [portraits](frontend/public/portraits) from the earlier design came from Unsplash.
 
 - [Maya](https://images.unsplash.com/photo-1494790108377-be9c29b29330), [Daniel](https://images.unsplash.com/photo-1500648767791-00dcc994a43e), [Lena](https://images.unsplash.com/photo-1573496359142-b8d87734a5a2)
 - [Noah](https://images.unsplash.com/photo-1506794778202-cad84cf45f1d), [Sofia](https://images.unsplash.com/photo-1580489944761-15a19d654956), [Amir](https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d)

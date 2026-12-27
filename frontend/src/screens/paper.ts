@@ -48,7 +48,7 @@ export function paperState(cv: CV, start?: Target, template: TemplateId = "class
         "mt-2 clear-both font-bold [font-family:var(--section-face)] [font-size:var(--section-size)] tracking-[var(--tracking)] text-(--accent) [text-transform:var(--case)]",
       );
     }
-    if (!rows.length) detail(first, `Add to ${title}`, "+ Add entry", "text-sm text-[#437260]");
+    if (!rows.length) detail(first, `Add to ${title}`, "+ Add entry", "text-sm text-cobalt");
     if (section === "Skills") {
       for (const group of skillGroups(rows)) {
         const head = group.rows[0];

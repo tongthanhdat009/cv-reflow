@@ -177,16 +177,16 @@ export function Sources({
       {source && (
         <section
           id="source-notice"
-          className={`scroll-mt-4 rounded-2xl border border-[#d6e3db] bg-white px-3 pt-1.5 pb-3 shadow-[0_2px_5px_#14352806] @min-[24rem]:px-4 @min-[24rem]:pb-4 ${draft.step === "Export" ? "max-[960px]:scroll-mt-24" : ""}`}
+          className={`scroll-mt-4 rounded-lg bg-marker/45 px-3 pt-1.5 pb-3 @min-[24rem]:px-4 @min-[24rem]:pb-4 ${draft.step === "Export" ? "max-[960px]:scroll-mt-24" : ""}`}
           aria-labelledby="source-heading"
           tabIndex={-1}
         >
           <div className="mb-1.5 flex min-h-11 flex-wrap items-center justify-between gap-x-1">
             <h2
               id="source-heading"
-              className="flex items-center gap-2 text-[0.9375rem] font-semibold tracking-tight text-[#80440b] @max-[20rem]:text-sm"
+              className="flex items-center gap-2 font-display text-xl font-semibold tracking-[-.035em] text-ink @max-[20rem]:text-lg"
             >
-              <CircleAlert size={17} className="@max-[20rem]:hidden" />
+              <CircleAlert size={20} className="text-[#80510b] @max-[20rem]:hidden" />
               {source.text ? "Unplaced text" : "Check page"}
             </h2>
             {pending.length > 1 && (
@@ -217,7 +217,7 @@ export function Sources({
               </div>
             )}
           </div>
-          <div className="rounded-xl bg-[#f3f7f4] px-3 pt-3">
+          <div className="rounded-md bg-paper px-3 pt-3">
             <div aria-live="polite" aria-atomic="true">
               <span className="sr-only">
                 Item {index + 1} of {pending.length}, page {source.page}.
@@ -226,7 +226,7 @@ export function Sources({
                 <blockquote
                   ref={enableTextScroll}
                   key={source.id}
-                  className="max-h-36 overflow-y-auto text-[0.9375rem] leading-relaxed wrap-anywhere whitespace-pre-wrap text-[#162d27] select-text [scrollbar-width:thin]"
+                  className="max-h-36 overflow-y-auto text-[0.9375rem] leading-relaxed wrap-anywhere whitespace-pre-wrap text-body select-text [scrollbar-width:thin]"
                 >
                   {source.text}
                 </blockquote>
@@ -246,7 +246,7 @@ export function Sources({
             <label className="mt-3 block text-sm font-medium">
               Linked field
               <select
-                className="mt-1 block min-h-11 w-full min-w-0 rounded-lg border border-[#70837a] bg-white px-2 text-base font-normal text-[#162d27]"
+                className="mt-1 block min-h-11 w-full min-w-0 rounded-lg border border-muted bg-white px-2 text-base font-normal text-body"
                 value={selected?.id ?? ""}
                 onChange={(event) =>
                   linking.select(options.find((option) => option.id === event.target.value)?.target)
@@ -264,7 +264,7 @@ export function Sources({
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <Button
               onClick={() => setDialog("skip")}
-              className="px-2 text-sm text-[#53695f] @max-[16rem]:w-full"
+              className="px-2 text-sm text-muted @max-[16rem]:w-full"
             >
               Skip {source.text ? "text" : "page"}
             </Button>
@@ -289,20 +289,20 @@ export function Sources({
           </div>
           {dialog === "queue" && (
             <Modal title="Items to review" close={() => setDialog(undefined)}>
-              <ol className="max-h-[55dvh] divide-y divide-[#e4ebe6] overflow-y-auto [scrollbar-width:thin]">
+              <ol className="max-h-[55dvh] divide-y divide-rule overflow-y-auto [scrollbar-width:thin]">
                 {pending.map((item, position) => (
                   <li key={item.id}>
                     <Button
-                      className="w-full justify-start gap-3 px-2 py-2.5 text-left text-sm text-inherit aria-current:bg-[#e9f7ee] focus-visible:-outline-offset-3!"
+                      className="w-full justify-start gap-3 px-2 py-2.5 text-left text-sm text-inherit aria-current:bg-marker/55 focus-visible:-outline-offset-3!"
                       aria-current={item === source ? "true" : undefined}
                       ref={item === source ? currentItem : undefined}
                       onClick={() => selectItem(item)}
                     >
-                      <span className="min-w-6 text-center text-[#53695f] tabular-nums">
+                      <span className="min-w-6 text-center text-muted tabular-nums">
                         {position + 1}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="mb-1 block text-xs text-[#53695f]">Page {item.page}</span>
+                        <span className="mb-1 block text-xs text-muted">Page {item.page}</span>
                         <span className="line-clamp-2 wrap-anywhere">
                           {item.text || "No selectable text"}
                         </span>
@@ -363,15 +363,15 @@ export function Sources({
       )}
       {resolved.length > 0 && (
         <details className="group mt-1.5">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-lg px-2 text-sm font-medium text-[#53695f] hover:bg-[#f3f7f4] [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-lg px-2 text-sm font-medium text-muted hover:bg-tint [&::-webkit-details-marker]:hidden">
             Reviewed ({resolved.length})
             <ChevronDown size={16} className="motion-safe:transition-transform group-open:rotate-180" />
           </summary>
-          <ul className="max-h-56 divide-y divide-[#d6ddd7] overflow-y-auto [scrollbar-width:thin]">
+          <ul className="max-h-56 divide-y divide-rule overflow-y-auto [scrollbar-width:thin]">
             {resolved.map((item) => (
               <li className="flex items-center justify-between gap-3 px-2 py-2" key={item.id}>
                 <div id={`decision-${item.id}`} className="min-w-0 text-sm wrap-anywhere">
-                  <span className="mb-1 block text-xs font-medium text-[#53695f]">
+                  <span className="mb-1 block text-xs font-medium text-muted">
                     {item.decision === "skip" ? "Skipped" : "Added"} · Page {item.page}
                   </span>
                   {item.text || "Image"}

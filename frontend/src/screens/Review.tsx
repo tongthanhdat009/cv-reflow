@@ -4,6 +4,7 @@ import {
   ChevronRight,
   CircleAlert,
   CircleCheck,
+  Flag,
   RefreshCw,
   ScanText,
 } from "lucide-react";
@@ -105,6 +106,8 @@ export function Review(
   const first = problems[0];
   const rows = first ? rowsOf(cv, first.section) : [];
   const row = rows.find((entry) => entry.id === first?.id);
+  const role = row && first?.section === "Experience" ? rowLabel(rows, first.section, rows.indexOf(row)) : "";
+  const jobTitle = row && role ? visibleValue(row, "Job title") : "";
   const source = row?.source;
   const activeSource = sources.source ?? source;
   const preview = usePreview(draft, "Review", false, activeSource);
@@ -128,7 +131,7 @@ export function Review(
       aria-describedby={first ? "review-reason" : undefined}
       onClick={first ? () => edit(first) : props.continueEdit}
       variant={sources.count ? "secondary" : "primary"}
-      className={`px-4 @max-[22rem]:w-full min-[960px]:min-h-11 min-[960px]:text-sm ${sources.count ? "text-sm" : "max-[960px]:flex-1"}`}
+      className={`shrink-0 px-4 @max-[22rem]:w-full min-[960px]:text-[0.9375rem] ${sources.count ? "text-sm" : "max-[960px]:flex-1"}`}
     >
       {first ? fixLabel([first]) : "Continue to edit"}
       <ArrowRight />
@@ -136,9 +139,9 @@ export function Review(
   );
 
   return (
-    <main className={`${studio} min-[960px]:grid-cols-[minmax(430px,44%)_minmax(0,1fr)]`}>
+    <main className={`${studio} min-[960px]:grid-cols-[clamp(440px,40%,700px)_minmax(0,1fr)]`}>
       <div className={`${studioScroll} scroll-py-2`}>
-        <div className="@container/review mx-auto max-w-[660px] px-4 py-4 min-[540px]:px-7 min-[760px]:py-8 min-[960px]:[@media(max-height:820px)]:py-5 min-[1200px]:px-10 min-[1440px]:px-12">
+        <div className="@container/review mx-auto max-w-[700px] px-4 py-5 min-[540px]:px-7 min-[760px]:py-8 min-[960px]:px-[clamp(24px,2.5vw,44px)] min-[960px]:[@media(max-height:820px)]:py-5">
           <div className="flex flex-wrap items-center justify-between gap-x-2">
             <h1 className={studioTitle} id="heading" tabIndex={-1}>
               Review your CV
@@ -146,10 +149,10 @@ export function Review(
             {sources.count && original}
           </div>
           <div
-            className={`mt-2 min-w-0 items-center rounded-xl border border-[#dce5df] bg-[#f9fbf9] px-3 py-1.5 min-[760px]:mt-5 min-[760px]:px-4 min-[760px]:py-2 ${canReanalyze ? "grid grid-cols-2 gap-x-3 @min-[28rem]/review:grid-cols-[minmax(0,1fr)_auto_auto]" : "flex gap-2"}`}
+            className={`mt-2 min-w-0 items-center gap-x-3 min-[760px]:mt-3 ${canReanalyze ? "grid grid-cols-2 @min-[28rem]/review:grid-cols-[minmax(0,1fr)_auto_auto]" : "flex"}`}
           >
             <FileLabel
-              className="mr-auto gap-2.5 font-[550] @max-[28rem]/review:col-span-full @max-[24rem]/screen:[&_small]:hidden [&_svg]:size-8 [&_svg]:rounded-lg [&_svg]:bg-[#ffebe5] [&_svg]:p-1.5 [&_svg]:text-[#ad3f28]"
+              className="mr-auto min-w-11 gap-2.5 font-semibold text-ink @max-[28rem]/review:col-span-full @max-[24rem]/screen:[&_small]:hidden [&_small]:font-normal [&_small]:text-muted [&_svg]:size-5 min-[760px]:text-base min-[760px]:[&_svg]:size-6"
               draft={draft}
             />
             {canReanalyze && (
@@ -158,96 +161,96 @@ export function Review(
                 Reanalyze
               </Button>
             )}
-            <Button className="shrink-0 gap-1.5 text-sm" onClick={props.choose}>
-              <RefreshCw size={15} />
+            <Button className="shrink-0 gap-2 text-sm min-[760px]:text-base" onClick={props.choose}>
+              <RefreshCw size={17} />
               Replace
             </Button>
           </div>
-          <div className="mt-4 space-y-3 min-[760px]:mt-5">
+          <div className="mt-3 space-y-3 min-[760px]:mt-4">
             <Sources {...props} preview={preview} />
             {first && row ? (
               <div
-                className={`@container flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 min-[760px]:p-5 ${check ? "border-[#f2d89d] bg-[#fff8e8]" : "border-[#efc8bd] bg-[#fff4ee]"}`}
+                className={`grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-lg p-3.5 min-[760px]:-mx-3 min-[760px]:p-4 @min-[23rem]/review:grid-cols-[auto_minmax(0,1fr)_auto] ${check ? "bg-marker/55" : "bg-[#fff0ea]"}`}
               >
-                <div id="review-reason" className="min-w-0 flex-[1_0_min(210px,100%)]">
+                <CircleAlert
+                  aria-hidden="true"
+                  className={`mt-0.5 size-5 self-start min-[760px]:size-6 ${check ? "text-[#80510b]" : "text-[#992f1c]"}`}
+                />
+                <div id="review-reason" className="min-w-0 text-sm leading-relaxed">
                   <div
-                    className={`flex items-center gap-2 text-[0.9375rem] font-semibold tracking-tight ${check ? "text-[#884609]" : "text-[#992f1c]"}`}
+                    className={`font-display text-xl leading-tight font-semibold tracking-[-.035em] min-[760px]:text-[1.375rem] ${check ? "text-ink" : "text-[#992f1c]"}`}
                   >
-                    <CircleAlert size={18} />
                     {check
                       ? "Missing end date"
                       : first.kind === "email"
                         ? "Invalid email"
                         : "Invalid date"}
                   </div>
-                  <p className="mt-2 font-semibold tracking-[-0.02em]">
-                    {first.section === "Experience"
-                      ? rowLabel(rows, first.section, rows.indexOf(row))
-                      : row.values.Email}
+                  <p className="mt-1 font-medium tracking-[-0.015em]">
+                    {jobTitle && !role.split(" · ").includes(jobTitle) && `${jobTitle} · `}
+                    {role || row.values.Email}
                   </p>
                   {!check && <p className="mt-1 text-sm">{first.message}</p>}
                   {source && (
-                    <p className="mt-1 text-sm">
-                      <span className="mr-1.5 text-[#745322]">Page {source.page} ·</span>
+                    <p>
+                      <span className="mr-1.5 text-muted">Page {source.page} ·</span>
                       <Excerpt source={source} />
                     </p>
                   )}
                 </div>
-                <div className={sources.count ? "contents" : "hidden min-[960px]:contents"}>
+                <div className={`col-span-full @min-[23rem]/review:col-auto ${sources.count ? "" : "hidden min-[960px]:block"}`}>
                   {nextAction}
                 </div>
               </div>
             ) : !sources.count ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#e9f7ee] p-3 min-[760px]:p-4">
-                <span className="flex items-center gap-2 text-[0.9375rem] font-semibold text-[#095943]">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-tint p-3.5 min-[760px]:-mx-3 min-[760px]:p-4">
+                <span className="flex items-center gap-2 font-display text-xl font-semibold tracking-[-.035em] text-ink">
                   <CircleCheck /> Ready to edit
                 </span>
                 <div className="hidden min-[960px]:contents">{nextAction}</div>
               </div>
             ) : null}
           </div>
-          <div className="mt-5 mb-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 min-[760px]:mt-8 min-[960px]:[@media(max-height:820px)]:mt-5">
-            <h2 className="text-xl font-semibold tracking-[-0.04em]">CV sections</h2>
-            <p className="text-[0.8125rem] font-medium text-[#53695f]" aria-live="polite">
+          <div className="mt-5 mb-2">
+            <h2 className="sr-only">CV sections</h2>
+            <p className="text-[0.8125rem] font-medium text-muted" aria-live="polite">
               {plural(count, "section")} found
               {first && ` · ${plural(problems.length, check ? "date" : "detail")} to check`}
               {sources.count && ` · ${sources.count} to review`}
             </p>
           </div>
-          <div className="-mx-2 divide-y divide-[#e4ebe6] max-[960px]:[&>button]:scroll-mb-[calc(5rem+env(safe-area-inset-bottom))]">
+          <div className="-mx-2 divide-y divide-rule border-y border-rule max-[960px]:[&>button]:scroll-mb-[calc(5rem+env(safe-area-inset-bottom))]">
             {visible.map(({ id, title }) => {
               const Icon = icons[kindOf(id)];
               const problem = problems.find((issue) => issue.section === id);
               const found = rowsOf(cv, id).some(hasData);
               return (
                 <Button
-                  className="group flex min-h-[68px] w-full justify-start gap-3 rounded-none px-2 py-2 text-left font-normal text-inherit hover:rounded-xl hover:bg-[#f3f8f5] min-[760px]:min-h-[74px] min-[960px]:[@media(max-height:820px)]:min-h-[63px] min-[760px]:gap-3.5"
+                  className="group flex min-h-[70px] w-full justify-start gap-3 rounded-none px-2 py-2.5 text-left font-normal text-ink hover:bg-tint min-[760px]:min-h-[clamp(74px,9dvh,92px)] min-[760px]:gap-5 min-[960px]:[@media(max-height:820px)]:min-h-16 min-[960px]:[@media(max-height:820px)]:py-2"
                   key={id}
                   onClick={() => edit(problem ?? firstTarget(cv, id))}
                 >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-[#eaf4ee] text-[#0a6049] transition-colors group-hover:bg-[#d9eee2] min-[760px]:size-10">
-                    <Icon size={19} />
-                  </span>
+                  <Icon className="size-5 min-[760px]:size-6" />
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2 text-[0.9375rem] font-[610]">
+                    <span className="flex items-center gap-2 font-display text-[1.1875rem] leading-tight font-semibold tracking-[-.035em] min-[760px]:text-[1.375rem]">
                       {title}
                       {problem && (
-                        <span className="text-[#99530a]">
-                          <CircleAlert size={15} />
+                        <span className="text-[#975206]">
+                          <Flag size={16} fill="#ffc241" />
                           <span className="sr-only">{problem.message}</span>
                         </span>
                       )}
                     </span>
                     <span
-                      className={`mt-1 text-sm wrap-anywhere text-[#53695f] ${id === "Contact" || id === "Education" ? "block whitespace-pre-line" : "line-clamp-2"}`}
+                      className={`mt-0.5 text-sm wrap-anywhere text-body ${id === "Contact" || id === "Education" ? "block whitespace-pre-line" : "line-clamp-2 min-[960px]:line-clamp-1"}`}
                     >
                       {detail(cv, id)}
                     </span>
                   </span>
                   {found ? (
-                    <ChevronRight className="text-[#64796f] motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+                    <ChevronRight className="size-5 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
                   ) : (
-                    <span className="text-sm font-[550] text-[#095943]">Add</span>
+                    <span className="text-sm font-[550] text-cobalt">Add</span>
                   )}
                 </Button>
               );

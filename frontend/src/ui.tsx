@@ -1,5 +1,5 @@
 import { twMerge } from "tailwind-merge";
-import { subheading, workspace } from "./layout";
+import { subheading } from "./layout";
 import { type ComponentProps, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AlignLeft,
@@ -19,9 +19,9 @@ import {
 import { type Draft, shortName, steps, type Step } from "./cv/model";
 
 const variants = {
-  default: "text-[#095943] hover:bg-[#e8f0e9] hover:text-[#033629]",
-  primary: "min-h-12 gap-3 bg-[#095943] px-5 py-2.5 font-[650] text-white hover:bg-[#064332]",
-  secondary: "border border-[#095943] bg-white px-3 py-2 text-[#095943] hover:bg-[#e8f0e9]",
+  default: "text-cobalt hover:bg-tint hover:text-ink",
+  primary: "min-h-12 gap-3 bg-cobalt px-5 py-2.5 font-[650] text-white shadow-sm hover:bg-ink",
+  secondary: "border border-cobalt bg-white px-3 py-2 text-cobalt hover:bg-tint",
   danger: "text-[#992f1c] hover:bg-[#fff4ee]",
 };
 
@@ -48,7 +48,7 @@ export function HideKeyboard({ onHide }: { onHide?: () => void }) {
     <Button
       aria-label="Hide keyboard"
       title="Hide keyboard"
-      className="size-[44px] shrink-0 bg-[#e5f4eb]"
+      className="size-[44px] shrink-0 bg-tint"
       onClick={(event) => {
         event.currentTarget.focus({ preventScroll: true });
         onHide?.();
@@ -69,15 +69,17 @@ export const icons = {
   Custom: FileText,
 };
 
-export function Brand({ inverse = false }: { inverse?: boolean }) {
+export function Wordmark({ inverse = false, compact = false }: { inverse?: boolean; compact?: boolean }) {
   return (
-    <img
-      src="/cv-reflow-logo.svg"
-      alt="CV Reflow"
-      width={149}
-      height={44}
-      className={`h-auto w-32 shrink-0 min-[760px]:w-[149px] @max-[19rem]/screen:w-27 ${inverse ? "brightness-65 hue-rotate-180 invert" : ""}`}
-    />
+    <span
+      className={`inline-flex items-center gap-2 text-[1.35rem] leading-none font-[660] tracking-[-.055em] whitespace-nowrap ${compact ? "min-[760px]:text-2xl" : "min-[740px]:text-[clamp(1.5rem,2vw,2rem)]"}`}
+    >
+      <span
+        aria-hidden="true"
+        className={`size-[1.1em] [clip-path:polygon(25%_19%,100%_3%,79%_80%,0_97%)] ${inverse ? "bg-marker" : "bg-cobalt"}`}
+      />
+      <span className={compact ? "max-[760px]:hidden" : undefined}>CV Reflow</span>
+    </span>
   );
 }
 
@@ -93,78 +95,60 @@ export function Header({
   status?: ReactNode;
 }) {
   const index = steps.indexOf(step);
-  const dimensions = step === "Export" ? workspace : "w-full px-4 min-[760px]:px-6 min-[1200px]:px-8";
   return (
-    <header className="shrink-0 border-b border-[#dce5df] bg-white">
-      <div
-        className={`${dimensions} grid min-h-13 grid-cols-[auto_1fr_auto] items-center max-[760px]:px-2 min-[960px]:min-h-[68px] min-[960px]:grid-cols-[1fr_auto_1fr] min-[960px]:[@media(max-height:820px)]:min-h-14`}
-      >
+    <header className="z-10 shrink-0 border-b border-rule bg-paper text-body">
+      <div className="grid min-h-13 grid-cols-[auto_1fr_auto] items-center px-2 min-[760px]:px-5 min-[960px]:h-[63px] min-[960px]:grid-cols-[1fr_auto_1fr] min-[1200px]:px-8">
         <a
           href="#upload"
           aria-label="CV Reflow home"
           className="inline-flex min-h-11 min-w-11 items-center justify-center justify-self-start rounded-md motion-safe:transition-opacity hover:opacity-80"
         >
-          <img src="/cv-reflow-icon.svg" alt="" className="size-8 min-[760px]:hidden" />
-          <span className="max-[760px]:hidden"><Brand /></span>
+          <Wordmark compact />
         </a>
         <nav className="flex min-w-0 items-center gap-1 text-sm min-[760px]:ml-3 min-[960px]:hidden" aria-label="CV progress">
           {step === "Edit" && (
-            <Button className="gap-1 text-[#476054] min-[375px]:mr-1 min-[375px]:px-1" onClick={() => go("Review")} aria-label="Review">
+            <Button className="gap-1 text-muted min-[375px]:mr-1 min-[375px]:px-1" onClick={() => go("Review")} aria-label="Review">
               <ChevronLeft size={17} />
               <span className="max-[375px]:hidden @max-[23rem]/screen:hidden">Review</span>
             </Button>
           )}
           <span
             aria-current="step"
-            className="mx-1 flex items-baseline gap-1.5 font-semibold text-[#103e32] min-[375px]:not-first:border-l min-[375px]:not-first:border-[#d6e3db] min-[375px]:not-first:pl-3"
+            className="mx-1 flex items-baseline gap-1.5 font-semibold text-ink min-[375px]:not-first:border-l min-[375px]:not-first:border-rule min-[375px]:not-first:pl-3"
           >
             {step}
-            <span className="text-xs font-medium text-[#52625d]">{index + 1}/{steps.length}</span>
+            <span className="text-xs font-medium text-muted">{index + 1}/{steps.length}</span>
           </span>
         </nav>
-        <nav className="hidden min-[960px]:flex" aria-label="CV progress">
-          {steps.map((name, i) => {
-            const active = i === index;
-            return (
-              <div
-                key={name}
-                className="flex items-center text-sm tracking-[-0.015em] whitespace-nowrap text-[#52625d]"
-                aria-current={active ? "step" : undefined}
-              >
-                {i < index ? (
-                  <Button
-                    className="w-full gap-1 font-medium @max-[22rem]/screen:gap-0.5 @min-[59rem]/screen:gap-2"
-                    onClick={() => go(name)}
-                  >
-                    <span className="grid place-items-center rounded-full text-[#095943] @min-[59rem]/screen:size-6 @min-[59rem]/screen:bg-[#dcf5e7]">
-                      <Check size={15} />
-                    </span>
-                    {name}
-                  </Button>
-                ) : (
-                  <span
-                    className={`flex min-h-[44px] items-center justify-center gap-[9px] ${active ? "font-[650] text-[#095943]" : ""}`}
-                  >
-                    <span
-                      className={`hidden size-6 place-items-center rounded-full text-[0.8125rem] @min-[59rem]/screen:grid ${active ? "bg-[#095943] text-white ring-4 ring-[#e5f5ed]" : "bg-[#eef2ef]"}`}
-                    >
-                      {i + 1}
-                    </span>
-                    {name}
+        <nav className="hidden items-center text-sm tracking-tight min-[960px]:flex min-[1200px]:text-[.9375rem]" aria-label="CV progress">
+          {steps.map((name, i) => (
+            <div key={name} className="flex items-center">
+              {i > 0 && <span className={`mx-2 h-px w-6 min-[1200px]:mx-3 min-[1200px]:w-10 ${i <= index ? "bg-cobalt" : "bg-ink/25"}`} />}
+              {i < index ? (
+                <Button className="gap-2 px-1.5 text-ink" onClick={() => go(name)}>
+                  <span className="grid size-5 place-items-center rounded-full bg-cobalt text-white">
+                    <Check size={13} strokeWidth={2.5} />
                   </span>
-                )}
-                {i < steps.length - 1 && (
-                  <span
-                    className={`mx-3 hidden h-px w-5 shrink-0 @min-[59rem]/screen:block min-[1200px]:mx-4 min-[1200px]:w-9 ${i < index ? "bg-[#68ac94]" : "bg-[#d4dfd8]"}`}
-                  />
-                )}
-              </div>
-            );
-          })}
+                  {name}
+                </Button>
+              ) : (
+                <span
+                  aria-current={i === index ? "step" : undefined}
+                  className="flex items-center gap-2.5 px-1.5 font-medium text-muted aria-[current=step]:font-semibold aria-[current=step]:text-cobalt"
+                >
+                  <span className={`grid size-6 place-items-center rounded-full text-[.8125rem] ${i === index ? "bg-cobalt text-white" : "border border-ink/40"}`}>
+                    {i + 1}
+                  </span>
+                  {name}
+                </span>
+              )}
+            </div>
+          ))}
         </nav>
-        <div className="flex items-center justify-end gap-1 text-sm @max-[17rem]/screen:flex-wrap @max-[17rem]/screen:gap-0 @max-[17rem]/screen:[&_[role=status]]:whitespace-nowrap @max-[17rem]/screen:[&_[role=status]]:text-[0.7rem] min-[760px]:gap-3 min-[760px]:text-[0.9375rem] min-[1200px]:gap-6">
+        <div className="flex items-center justify-end gap-1 text-sm @max-[17rem]/screen:flex-wrap @max-[17rem]/screen:gap-0 @max-[17rem]/screen:[&_[role=status]]:whitespace-nowrap @max-[17rem]/screen:[&_[role=status]]:text-[0.7rem] min-[760px]:gap-4 min-[760px]:text-[.9375rem]">
           {status}
-          <Button className="font-normal text-inherit" aria-label="Help" aria-haspopup="dialog" onClick={help}>
+          {status && <span className="hidden h-5 w-px bg-rule min-[760px]:block" />}
+          <Button className="font-medium text-body" aria-label="Help" aria-haspopup="dialog" onClick={help}>
             <CircleHelp />
             <span className={status ? "max-[760px]:hidden" : "@max-[17rem]/screen:hidden"}>Help</span>
           </Button>
@@ -199,9 +183,9 @@ export function Modal({
     <dialog
       ref={ref}
       className={twMerge(
-        "m-auto max-h-[calc(var(--vh)-24px)] max-w-[calc(100%-24px)] rounded-2xl border border-[#d6ddd7] text-inherit shadow-[0_20px_80px_#162d2730] backdrop:bg-[#102b2560]",
+        "m-auto max-h-[calc(var(--vh)-24px)] max-w-[calc(100%-24px)] rounded-2xl border border-rule text-inherit shadow-[0_20px_80px_#0c1a7830] backdrop:bg-[#10153570]",
         wide
-          ? "w-[1180px] bg-[#f7f8f4] px-6 py-4.5 max-[960px]:h-(--vh) max-[960px]:max-h-(--vh) max-[960px]:w-full max-[960px]:max-w-full max-[960px]:rounded-none max-[960px]:p-4 max-[960px]:pt-2"
+          ? "w-[1180px] bg-paper px-6 py-4.5 max-[960px]:h-(--vh) max-[960px]:max-h-(--vh) max-[960px]:w-full max-[960px]:max-w-full max-[960px]:rounded-none max-[960px]:p-4 max-[960px]:pt-2"
           : "w-[470px] bg-white p-4 min-[760px]:p-6",
       )}
       aria-label={title}
@@ -237,7 +221,7 @@ export function Confirm({
 }) {
   return (
     <Modal title={title} close={close}>
-      <p className="text-[#52625d]">{message}</p>
+      <p className="text-muted">{message}</p>
       <div className="mt-6 flex items-center justify-end gap-6">
         <Button onClick={close}>Cancel</Button>
         <Button variant="primary" onClick={confirm}>
@@ -252,7 +236,7 @@ const answers: [string, string, string][] = [
   [
     "pdf-requirements",
     "Which PDFs work best?",
-    "Use a PDF up to 5 MB with selectable text. Try highlighting your name. If it’s a scan, run text recognition first or export a PDF from the original document.",
+    "Use an unlocked PDF with selectable text, up to 5 MB and 50 pages. Try highlighting your name. If it’s a scan, run text recognition first or export a PDF from the original document.",
   ],
   [
     "file-privacy",
@@ -283,16 +267,16 @@ const answers: [string, string, string][] = [
 
 export function Questions() {
   return (
-    <div className="@container divide-y divide-[#d3e2d9]">
+    <div className="@container divide-y divide-rule">
       {answers.map(([id, question, answer]) => (
         <details
           key={id}
           id={id}
           className="group scroll-mt-6 [&::details-content]:grid [&::details-content]:grid-rows-[0fr] [&::details-content]:opacity-0 open:[&::details-content]:grid-rows-[1fr] open:[&::details-content]:opacity-100 motion-safe:[&::details-content]:transition-[grid-template-rows,opacity,content-visibility] motion-safe:[&::details-content]:transition-discrete motion-safe:[&::details-content]:duration-300 motion-safe:[&::details-content]:ease-out"
         >
-          <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 rounded-sm py-3.5 font-[560] tracking-[-.025em] text-[#153a30] motion-safe:transition-colors group-open:text-[#087654] hover:text-[#087654] @min-[28rem]:min-h-[76px] @min-[28rem]:text-[1.125rem] [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 rounded-sm py-3.5 font-[560] tracking-[-.025em] text-body motion-safe:transition-colors group-open:text-cobalt hover:text-cobalt @min-[28rem]:min-h-[76px] @min-[28rem]:text-[1.125rem] [&::-webkit-details-marker]:hidden">
             {question}
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#e3efe7] text-[#095943] motion-safe:transition-colors group-open:bg-[#095943] group-open:text-white group-hover:ring-1 group-hover:ring-[#095943]/30">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-tint text-ink motion-safe:transition-colors group-open:bg-ink group-open:text-white group-hover:ring-1 group-hover:ring-ink/30">
               <Plus
                 size={18}
                 className="motion-safe:transition-transform motion-safe:duration-300 group-open:rotate-45"
@@ -300,7 +284,7 @@ export function Questions() {
             </span>
           </summary>
           <div className="min-h-0 overflow-hidden">
-            <p className="max-w-[64ch] pb-5 text-[.9375rem] leading-relaxed text-[#486057] @min-[28rem]:pr-11 @min-[28rem]:pb-6 @min-[28rem]:text-base">
+            <p className="max-w-[64ch] pb-5 text-[.9375rem] leading-relaxed text-muted @min-[28rem]:pr-11 @min-[28rem]:pb-6 @min-[28rem]:text-base">
               {answer}
             </p>
           </div>
@@ -345,7 +329,7 @@ export function FileLabel({
       {details && (
         <Modal title="File details" close={() => setDetails(false)}>
           <b>{draft.name}</b>
-          <p className="text-[#52625d]">{size.toLocaleString("en-US")} bytes</p>
+          <p className="text-muted">{size.toLocaleString("en-US")} bytes</p>
         </Modal>
       )}
     </>
@@ -354,29 +338,25 @@ export function FileLabel({
 
 export function Switch({
   options,
-  studio = false,
   buttonWidth,
   active,
   onChange,
 }: {
   options: [string, string];
-  studio?: boolean;
   buttonWidth?: string;
   active: string;
   onChange: (name: string) => void;
 }) {
   return (
     <div
-      className={`flex shrink-0 items-center gap-0.5 rounded-[9px] @max-[21rem]/screen:[&_button]:w-auto! @max-[21rem]/screen:[&_button]:px-[5px] @max-[21rem]/screen:[&_button]:text-[0.78rem] p-[3px] ${studio ? "rounded-[10px] bg-[#0a3028] p-0" : "bg-[#edf1ed]"}`}
+      className="flex shrink-0 items-center gap-0.5 rounded-lg bg-tint p-0.5 @max-[21rem]/screen:[&_button]:w-auto! @max-[21rem]/screen:[&_button]:px-[5px] @max-[21rem]/screen:[&_button]:text-[0.78rem]"
     >
       {options.map((name) => (
         <Button
           className={twMerge(
             "w-[86px] rounded-[7px] text-sm tracking-[-0.02em] max-[760px]:w-[68px]",
             buttonWidth,
-            studio
-              ? "rounded-[10px] text-white aria-pressed:bg-[#c0f2d5]! aria-pressed:font-semibold aria-pressed:text-[#103e32]!"
-              : "text-[#162d27] aria-pressed:bg-[#095943] aria-pressed:font-semibold aria-pressed:text-white",
+            "text-ink aria-pressed:bg-ink aria-pressed:font-semibold aria-pressed:text-white",
           )}
           key={name}
           onClick={() => onChange(name)}

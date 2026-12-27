@@ -17,7 +17,7 @@ export function TemplatePicker({
     <>
       <Button
         variant="secondary"
-        className="shrink-0 gap-1.5 border-[#b6cbc0] px-2 text-sm min-[760px]:px-3"
+        className="shrink-0 gap-1.5 border-ink/25 text-ink px-2 text-sm min-[760px]:px-3"
         aria-haspopup="dialog"
         aria-label={`Change template · ${templates[value].name}`}
         title={`Change template · ${templates[value].name}`}
@@ -40,7 +40,7 @@ export function TemplatePicker({
               return (
                 <Button
                   key={id}
-                  className="flex-col gap-0 overflow-hidden rounded-xl border border-[#d6ddd7] bg-white font-semibold text-[#162d27] hover:border-[#699e89] aria-pressed:border-[#095943] aria-pressed:text-[#095943] aria-pressed:ring-1 aria-pressed:ring-[#095943]"
+                  className="flex-col gap-0 overflow-hidden rounded-xl border border-rule bg-white font-semibold text-body hover:border-cobalt/60 aria-pressed:border-cobalt aria-pressed:text-cobalt aria-pressed:ring-1 aria-pressed:ring-cobalt"
                   title={description}
                   aria-description={description}
                   aria-pressed={id === value}
@@ -57,12 +57,12 @@ export function TemplatePicker({
                       alt=""
                       width={595}
                       height={842}
-                      className="h-auto w-auto max-w-full bg-white shadow-[0_3px_12px_#162d2726] min-[760px]:max-h-[max(180px,var(--vh)/2-160px)]"
+                      className="h-auto w-auto max-w-full bg-white shadow-[0_3px_12px_#11183d29] min-[760px]:max-h-[max(180px,var(--vh)/2-160px)]"
                     />
                   </span>
                   <span className="flex min-h-11 w-full items-center justify-between gap-1 px-3 py-1 text-sm min-[760px]:text-base">
                     {name}
-                    {value === id && <Check className="rounded-full bg-[#095943] p-0.5 text-white" />}
+                    {value === id && <Check className="rounded-full bg-cobalt p-0.5 text-white" />}
                   </span>
                 </Button>
               );

@@ -13,7 +13,7 @@ import {
 } from "react";
 import { type FontId, fontFamily } from "../cv/fonts";
 import { type Draft, defaultTypesetting, type Target } from "../cv/model";
-import { studioScroll } from "../layout";
+import { deskSurface, studioScroll } from "../layout";
 import { lineHeightRatio, margin, styles } from "../pdf/styles";
 import { FormattingToolbar } from "./FormattingToolbar";
 import {
@@ -178,7 +178,7 @@ export function WriteDocument({
         "aria-label": "CV document",
         "aria-multiline": "true",
         class:
-          "relative min-h-[60vh] cursor-text whitespace-pre-wrap wrap-anywhere caret-[#087654] [&_[data-field]]:relative [&_[data-field]]:flow-root [&_[data-field]]:min-h-[1lh] [&_[data-field]]:[counter-reset:list-item] [&_[data-field]:has(>p:only-child>br:only-child)]:before:pointer-events-none [&_[data-field]:has(>p:only-child>br:only-child)]:before:absolute [&_[data-field]:has(>p:only-child>br:only-child)]:before:font-normal [&_[data-field]:has(>p:only-child>br:only-child)]:before:italic [&_[data-field]:has(>p:only-child>br:only-child)]:before:content-[attr(data-field)] [&_p:not([data-list=number])]:[counter-set:list-item_0] [&_p[data-list]]:ml-7 [&_p[data-list]]:list-item [&_p[data-list=bullet]]:list-disc [&_p[data-list=number]]:list-decimal [&_p]:marker:text-(--accent) [&_u]:underline-offset-2 [&_strong]:font-bold",
+          "relative min-h-[60vh] cursor-text whitespace-pre-wrap wrap-anywhere caret-cobalt focus-visible:outline-none! [&_[data-field]]:relative [&_[data-field]]:flow-root [&_[data-field]]:min-h-[1lh] [&_[data-field]]:[counter-reset:list-item] [&_[data-field]:has(>p:only-child>br:only-child)]:before:pointer-events-none [&_[data-field]:has(>p:only-child>br:only-child)]:before:absolute [&_[data-field]:has(>p:only-child>br:only-child)]:before:font-normal [&_[data-field]:has(>p:only-child>br:only-child)]:before:italic [&_[data-field]:has(>p:only-child>br:only-child)]:before:content-[attr(data-field)] [&_p:not([data-list=number])]:[counter-set:list-item_0] [&_p[data-list]]:ml-7 [&_p[data-list]]:list-item [&_p[data-list=bullet]]:list-disc [&_p[data-list=number]]:list-decimal [&_p]:marker:text-(--accent) [&_u]:underline-offset-2 [&_strong]:font-bold",
       },
       handleDOMEvents: {
         keydown: (_view, event) => event.target instanceof HTMLButtonElement,
@@ -253,7 +253,7 @@ export function WriteDocument({
     anchor.current = null;
   }
   return (
-    <div className="flex min-h-0 min-w-0 flex-col bg-[#edf2ef]">
+    <div className={`flex min-h-0 min-w-0 flex-col ${deskSurface}`}>
       <FormattingToolbar
         state={state}
         run={run}
@@ -269,12 +269,12 @@ export function WriteDocument({
         aria-label="Document workspace"
         onWheel={releaseAnchor}
         onTouchMove={releaseAnchor}
-        className={`${studioScroll} flex-1 scroll-py-6 p-2 min-[560px]:px-6 min-[960px]:py-6`}
+        className={`${studioScroll} flex-1 scroll-py-6 p-2 min-[560px]:px-6 min-[960px]:py-5`}
       >
         <div
           style={pageStyle(draft)}
           ref={mount}
-          className="mx-auto min-h-full w-full max-w-[210mm] rounded-[3px] bg-white px-(--gutter) pb-6 shadow-[0_2px_14px_#213b3014,0_0_0_1px_#1838290d] [--gutter:1rem] [font-size:var(--paper-size)] [font-synthesis:style] [font-variant-ligatures:none] max-[960px]:[font-size:max(16px,var(--paper-size))] min-[560px]:pb-(--margin) min-[560px]:[--gutter:var(--margin)]"
+          className="mx-auto min-h-full w-full max-w-[210mm] rounded-[3px] bg-white px-(--gutter) pb-6 shadow-sheet ring-1 ring-black/5 has-[>div:focus-visible]:ring-2 has-[>div:focus-visible]:ring-cobalt [--gutter:1rem] [font-size:var(--paper-size)] [font-synthesis:style] [font-variant-ligatures:none] max-[960px]:[font-size:max(16px,var(--paper-size))] min-[560px]:pb-(--margin) min-[560px]:[--gutter:var(--margin)]"
         />
       </section>
     </div>

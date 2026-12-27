@@ -84,11 +84,11 @@ function Calendar({
           setOpen(!open);
         }}
       >
-        <CalendarDays className="size-[15px] text-[#52625d] min-[760px]:size-[17px]" />
+        <CalendarDays className="size-[17px] text-ink" />
       </Button>
       {open && (
         <fieldset
-          className={`absolute top-[calc(100%+6px)] z-10 grid w-[min(262px,76vw)] min-w-0 grid-cols-3 rounded-xl border border-[#d6ddd7] bg-white p-2.5 shadow-[0_12px_40px_#142c2430] ${label === "Start date" ? "right-0 @[17.25rem]:right-auto @[17.25rem]:-left-[86px]" : "right-0"}`}
+          className={`absolute top-[calc(100%+6px)] z-10 grid w-[min(262px,76vw)] min-w-0 grid-cols-3 rounded-xl border border-rule bg-paper p-2.5 text-ink shadow-[0_10px_32px_#0c1a7826] ${label === "Start date" ? "right-0 @[17.25rem]:right-auto @[17.25rem]:-left-[86px]" : "right-0"}`}
           ref={calendar}
           aria-label={`${label} calendar`}
           onKeyDown={navigate}
@@ -107,7 +107,7 @@ function Calendar({
               id={`${id}-month-${index}`}
               key={name}
               aria-pressed={parsed?.year === year && parsed.month === index + 1}
-              className="aria-pressed:bg-[#d6f1e5] aria-pressed:font-semibold aria-pressed:text-[#074d3a]"
+              className="text-ink aria-pressed:bg-marker aria-pressed:font-semibold aria-pressed:text-ink"
               tabIndex={month === index ? 0 : -1}
               onClick={() => {
                 select(`${name.slice(0, 3)} ${year}`);
@@ -124,7 +124,7 @@ function Calendar({
 }
 
 const control =
-  "block w-full rounded-[9px] border border-[#bdcdc4] bg-[#fcfdfc] px-3 text-[#142e27] placeholder:text-[#52625d] shadow-[0_1px_2px_#133e3308] transition-colors hover:border-[#7f9e8e] focus:border-[#087654] focus:bg-white focus:ring-3 focus:ring-[#d6f1e5] focus:outline-none! aria-invalid:border-[#b73d25] aria-invalid:focus:ring-[#ffe0d5] disabled:bg-[#f0f3ef] disabled:text-[#52625d] min-[760px]:text-[0.9375rem]";
+  "block w-full rounded-md border border-ink/35 bg-white px-3 text-body placeholder:text-muted motion-safe:transition-colors hover:border-ink/60 focus:border-cobalt focus:ring-1 focus:ring-cobalt focus:outline-none! aria-invalid:border-[#b73d25] aria-invalid:focus:ring-[#b73d25] disabled:bg-tint disabled:text-muted min-[760px]:text-[0.9375rem]";
 
 interface Props {
   row: Row;
@@ -139,7 +139,7 @@ interface Props {
 export function Input({ row, field, change, select, issues, onEnter, showErrors, write }: Props) {
   const id = fieldId(row.id, field);
   const linkBeforeEdit = useRef<Row | null>(null);
-  const labelStyle = "mb-1.5 block text-sm leading-[1.4] font-[550] tracking-[-0.012em] text-[#324b41]";
+  const labelStyle = "mb-1.5 block text-sm leading-snug font-semibold tracking-tight text-ink";
   const [validation, setValidation] = useState<"initial" | "typing" | "checked">("initial");
   const isDate = field === "Start date" || field === "End date";
   const disabled = field === "End date" && row.current;
@@ -205,9 +205,9 @@ export function Input({ row, field, change, select, issues, onEnter, showErrors,
         {field}
       </label>
       {onPage ? (
-        <div className="text-sm">
+        <div className="rounded-md border border-rule bg-white px-3 text-sm focus-within:border-cobalt">
           {value && (
-            <p className="line-clamp-3 leading-relaxed whitespace-pre-wrap wrap-anywhere text-[#395448]">
+            <p className="line-clamp-3 pt-2.5 leading-relaxed whitespace-pre-wrap wrap-anywhere text-body">
               {value}
             </p>
           )}
@@ -215,7 +215,7 @@ export function Input({ row, field, change, select, issues, onEnter, showErrors,
             id={id}
             aria-label={`Edit ${field} in document`}
             onClick={write}
-            className="gap-1.5 font-semibold"
+            className="-ml-2 gap-1.5 px-2 font-semibold"
           >
             <PencilLine size={16} /> Edit in document
           </Button>
