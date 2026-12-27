@@ -4,6 +4,8 @@
 
 I used OpenAI Codex to work on the React and Express code, the CV data model, PDF layout, and automated tests. I also used Codex agents for code review, CI setup, and documentation. I requested logo concepts through Google Gemini on the web.
 
+I used Fleet to generate design mockups and desk backgrounds for the landing page and editor. I used Codex to implement the layouts in React and Tailwind CSS and to test the desktop and mobile flows with Playwright.
+
 ## Demo video
 
 I used Codex to help write the script, record the browser walkthrough, and sync the captions and button highlights. I used [Vibi](https://vibi.pro/) to narrate the Vietnamese script with the Khang voice and Eleven v4 Turbo. I added emotion tags to adjust the delivery.
