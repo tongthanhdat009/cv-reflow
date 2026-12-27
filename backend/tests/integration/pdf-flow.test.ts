@@ -93,6 +93,52 @@ function modelResponse(sample: (typeof samples)[number]) {
   });
 }
 
+async function extractText(input: Buffer) {
+  return execFileSync("pdftotext", ["-raw", "-enc", "UTF-8", "-", "-"], { input, encoding: "utf8" });
+}
+
+test("a silent omission of populated sections gets one more read before saving", async () => {
+  const sample = samples[0];
+  assert.ok(sample);
+  const pdf = await readFile(new URL(`../fixtures/${sample.file}`, import.meta.url));
+  const complete = modelResponse(sample);
+  const incomplete = JSON.stringify({
+    ...JSON.parse(complete),
+    experience: [],
+    education: [],
+    projects: [],
+    unplaced: [],
+  });
+  const signal = new AbortController().signal;
+  let calls = 0;
+  const recover = createAnalyzer(extractText, async () => {
+    calls++;
+    return calls === 1 ? incomplete : complete;
+  });
+  const result = await recover(pdf, signal, () => {});
+  assert.equal(result.cv.Experience[0]?.values.Company, "Map Studio");
+  assert.equal(result.cv.Education[0]?.values.School, sample.school);
+  assert.equal(result.cv.Projects[0]?.values.Description, sample.description);
+  assert.deepEqual(result.pending, []);
+  assert.equal(calls, 2);
+
+  calls = 0;
+  const missing = createAnalyzer(extractText, async () => {
+    calls++;
+    return incomplete;
+  });
+  await assert.rejects(missing(pdf, signal, () => {}), { message: "invalid_analysis" });
+  assert.equal(calls, 2);
+
+  calls = 0;
+  const ready = createAnalyzer(extractText, async () => {
+    calls++;
+    return complete;
+  });
+  await ready(pdf, signal, () => {});
+  assert.equal(calls, 1);
+});
+
 const databaseUrl = process.env.TEST_DATABASE_URL;
 
 test("upload and persist PDF CVs", { skip: databaseUrl ? false : "Set TEST_DATABASE_URL" }, async (t) => {
@@ -105,14 +151,10 @@ test("upload and persist PDF CVs", { skip: databaseUrl ? false : "Set TEST_DATAB
     await t.test(sample.file, async (t) => {
       const pdf = await readFile(new URL(`../fixtures/${sample.file}`, import.meta.url));
       let modelInput = "";
-      const analyzePdf = createAnalyzer(
-        async (input) =>
-          execFileSync("pdftotext", ["-raw", "-enc", "UTF-8", "-", "-"], { input, encoding: "utf8" }),
-        async (input) => {
-          modelInput = input;
-          return modelResponse(sample);
-        },
-      );
+      const analyzePdf = createAnalyzer(extractText, async (input) => {
+        modelInput = input;
+        return modelResponse(sample);
+      });
       const app = createApp({ checkDatabase, analyzePdf, saveAnalysis });
       const server = app.listen(0, "127.0.0.1");
       t.after(() => server.close());
