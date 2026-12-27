@@ -1,6 +1,13 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
-import { AnalysisError, analysisFiles, parseAnalysis, promptFor, sourcePages } from "./format.ts";
+import {
+  AnalysisError,
+  analysisFiles,
+  hasSilentOmission,
+  parseAnalysis,
+  promptFor,
+  sourcePages,
+} from "./format.ts";
 
 export { AnalysisError };
 
@@ -116,13 +123,19 @@ export function createAnalyzer(extract: Transport<Buffer>, infer: Transport<stri
     if (!pages.some((page) => page.length)) throw new AnalysisError(422, "no_text");
     if (content.length > 65_000 || pages.length > 50) throw new AnalysisError(422, "too_much_text");
     report("connect");
-    const output = await infer(promptFor(pages), signal, report);
-    try {
-      return parseAnalysis(output, pages);
-    } catch (error) {
-      if (error instanceof AnalysisError) throw error;
-      throw new AnalysisError(502, "invalid_analysis");
+    const input = promptFor(pages);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      signal.throwIfAborted();
+      const output = await infer(input, signal, report);
+      try {
+        const result = parseAnalysis(output, pages);
+        if (!hasSilentOmission(result, pages)) return result;
+      } catch (error) {
+        if (error instanceof AnalysisError) throw error;
+        throw new AnalysisError(502, "invalid_analysis");
+      }
     }
+    throw new AnalysisError(502, "invalid_analysis");
   };
 }
 
