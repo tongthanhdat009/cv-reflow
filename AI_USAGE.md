@@ -12,7 +12,7 @@ I used Codex to help write the script, record the browser walkthrough, and sync 
 
 ## CV parsing
 
-For uploads, the [analyzer](backend/src/modules/analysis/analyze.ts) extracts text with Poppler and numbers each line across the PDF. A separate Codex CLI setup called `codex-cv` sends those lines, including any contact details, to NVIDIA NIM. The [parser](backend/src/modules/analysis/format.ts) checks the response with Zod and validates source references before storage.
+For uploads, the [analyzer](backend/src/modules/analysis/analyze.ts) extracts text with Poppler and numbers each line across the PDF. A separate Codex CLI setup called `codex-cv` sends those lines, including any contact details, through Egg Proxy to GPT-6.3 Astra with low reasoning effort. Earlier parser trials used NVIDIA NIM. The [parser](backend/src/modules/analysis/format.ts) checks the response with Zod and validates source references before storage.
 
 These checks can catch a reference to a missing line. They cannot tell whether the model assigned a real line to the right job or captured every detail. Review lets you compare the result with the original PDF before export. The built-in sample runs in the browser. Automated tests use fixed responses, so they do not measure live model accuracy.
 

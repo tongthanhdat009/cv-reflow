@@ -461,7 +461,7 @@ export function Upload({ draft, status, choose, incoming, resume, replace, apply
         {state.kind === "confirm-upload" && (
           <Confirm
             title="Replace your draft?"
-            message={`We’ll upload ${shortName(state.file.name)} for analysis with Codex via NVIDIA NIM. Your draft will be replaced when the results are ready.`}
+            message={`We’ll upload ${shortName(state.file.name)} for analysis with GPT-6.3 Astra via Egg Proxy. Your draft will be replaced when the results are ready.`}
             action="Analyze PDF"
             close={cancel}
             confirm={() => void start([state.file], state.template, previousTrigger.current, true)}
