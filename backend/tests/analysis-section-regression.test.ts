@@ -149,3 +149,28 @@ test("unrelated date evidence and extra description facts survive normalization"
   assert.equal(values?.Location, "");
   assert.equal(values?.Description, ["Additional task.", ...lines.slice(4)].join("\n"));
 });
+
+test("a company ending in the extracted name retains its prefix and separate location", () => {
+  const lines = [...work];
+  lines[3] = "Northern Studio Berlin, Germany";
+  for (const employerLine of [0, 4]) {
+    const experience = [{ ...job, employerLine, company: "Studio" }];
+    const { cv } = parseAnalysis(JSON.stringify({ ...model, experience }), [lines]);
+    assert.equal(cv.Experience[0]?.values.Company, "Northern Studio");
+    assert.equal(cv.Experience[0]?.values.Location, "Berlin, Germany");
+  }
+});
+
+test("punctuation added between cited bullets does not duplicate project descriptions", () => {
+  const lines = [contact.name, "Portal", "• React, Node.js", "• Tested 1.2 million rows."];
+  const project = {
+    name: "Portal",
+    subtitle: "",
+    period: "",
+    link: "",
+    description: "React, Node.js. Tested 1.2 million rows.",
+    descriptionLines: [3, 4],
+  };
+  const { cv } = parseAnalysis(JSON.stringify({ ...model, projects: [project] }), [lines]);
+  assert.equal(cv.Projects[0]?.values.Description, lines.slice(2).join("\n"));
+});

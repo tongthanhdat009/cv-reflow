@@ -248,7 +248,13 @@ function jobHeading(
     : "";
   const adjacent = job.employerLine === job.dateLine + 1;
   const merged = (job.employerLine || job.dateLine) && fieldKey(job.company) === fieldKey(employer);
-  const separate = printedCompany && (merged || (job.employerLine && job.location));
+  const truncated =
+    beforeStart &&
+    (adjacent || !job.employerLine) &&
+    job.company &&
+    printedCompany.endsWith(` ${job.company}`) &&
+    !bullet.test(printedCompany);
+  const separate = printedCompany && (merged || truncated || (job.employerLine && job.location));
   const company = separate ? printedCompany : job.company;
   const fallback = { role: job.role, company, location: separate ? location : job.location };
   if (!beforeStart) return fallback;
@@ -492,7 +498,8 @@ export function parseAnalysis(output: string, pages: string[][]) {
     }
     const keys = cited.map(descriptionKey);
     const provided = item.description.split(/\r?\n/).filter(Boolean);
-    if (provided.map(descriptionKey).join(" ") === keys.join(" ")) return cited.join("\n");
+    const paragraph = (parts: string[]) => parts.join(" ").replace(/\.(?= |$)/g, "");
+    if (paragraph(provided.map(descriptionKey)) === paragraph(keys)) return cited.join("\n");
     const placed = new Set(keys);
     const extra = provided.filter((line) => !placed.has(descriptionKey(line)));
     return [...extra, ...cited].join("\n");
