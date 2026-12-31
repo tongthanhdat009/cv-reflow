@@ -138,17 +138,55 @@ function wrap(text: string, measure: (line: string) => number, limit: number) {
 }
 
 export async function buildPdf(cv: CV, sample = false, template: TemplateId = "classic") {
+  const settings = cv.typesetting ?? defaultTypesetting;
+  let layout = await layoutPdf(cv, sample, template, settings);
+  if (!sample && !layout.fixedBreak && layout.pages > 1) {
+    const overflow = layout.lastBottom / (layout.pages - 1);
+    if (!cv.typesetting && (layout.pages === 2 || (layout.pages === 3 && overflow < 0.2))) {
+      const fits = [
+        { size: 0, margin: 15, spacing: 0.75, leading: 1.33 },
+        { size: -1, margin: 13, spacing: 0.6, leading: 1.3 },
+        { size: Math.max(-2, 9.5 - styles[template].size), margin: 12, spacing: 0.45, leading: 1.23 },
+      ];
+      const start = overflow > 0.5 ? 2 : overflow > 0.25 ? 1 : 0;
+      for (const fit of fits.slice(start)) {
+        const candidate = await layoutPdf(cv, sample, template, fit);
+        if (candidate.pages < layout.pages) {
+          layout = candidate;
+          break;
+        }
+      }
+    }
+    if (layout.pages > 1 && layout.lastBottom < 0.25) {
+      const balanced = await layoutPdf(cv, sample, template, layout.settings, layout.pages - 1);
+      if (balanced.pages === layout.pages) layout = balanced;
+    }
+  }
+  const bytes = await layout.doc.save();
+  return {
+    file: new Blob([new Uint8Array(bytes)], { type: "application/pdf" }),
+    pages: layout.pages,
+    regions: layout.regions,
+  };
+}
+
+async function layoutPdf(
+  cv: CV,
+  sample: boolean,
+  template: TemplateId,
+  settings: typeof defaultTypesetting & { leading?: number },
+  balancePage?: number,
+) {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   const style = styles[template];
   const { ink, accent, header, section: sectionStyle } = style;
-  const typesetting = cv.typesetting ?? defaultTypesetting;
-  const { spacing } = typesetting;
-  const margin = (width * typesetting.margin) / 210;
+  const { spacing } = settings;
+  const margin = (width * settings.margin) / 210;
   const area = width - 2 * margin;
   const headerInset = header.inset * (margin / defaultMargin);
   const railX = Math.min(32, margin - 12);
-  const leading = lineHeightRatio(spacing);
+  const leading = settings.leading ?? lineHeightRatio(spacing);
   const embedded = new Map<string, Promise<{ font: PDFFont; characters: Set<string> }>>();
   function embed(name: string) {
     const existing = embedded.get(name);
@@ -174,7 +212,7 @@ export async function buildPdf(cv: CV, sample = false, template: TemplateId = "c
     return alternate.font;
   }
   const { body, title } = style;
-  const size = (sample ? 15 : style.size) + typesetting.size;
+  const size = (sample ? 15 : style.size) + settings.size;
   const titleSize = size + (style.title === "spectral600" ? 2 : 0.5);
   const lineHeight = size * leading;
   const regions: PdfRegion[] = [];
@@ -200,6 +238,7 @@ export async function buildPdf(cv: CV, sample = false, template: TemplateId = "c
     return sheet;
   }
   let page = addPage();
+  let fixedBreak = false;
   let inHeader = true;
   let top = height - margin;
   function nextPage() {
@@ -208,7 +247,8 @@ export async function buildPdf(cv: CV, sample = false, template: TemplateId = "c
     top = height - (inHeader ? headerInset : margin);
   }
   function reserve(space: number) {
-    if (top - space < margin) nextPage();
+    const extra = doc.getPageCount() === balancePage ? height * 0.2 : 0;
+    if (top - space < margin + extra) nextPage();
   }
   function mark(
     target: Target,
@@ -461,13 +501,7 @@ export async function buildPdf(cv: CV, sample = false, template: TemplateId = "c
           rule(y - label.pt * 0.15, 0.5, accent, left, right);
         }
         if (tag) page.pushOperators(endMarkedContent());
-        if (line.sameLine && inlineSuffix) {
-          if (line.text.trim()) {
-            mark(target, line.pt * 1.25, margin - 5, inlineSuffix.x - 7);
-          }
-          inlineSuffix.draw(line.pt);
-          suffixDrawn = true;
-        } else if (spans && text) {
+        if (spans && text) {
           markInline(
             spans,
             line.text,
@@ -476,8 +510,14 @@ export async function buildPdf(cv: CV, sample = false, template: TemplateId = "c
             (part) => lineMetrics(part, line.start).width,
             pt,
           );
+        } else if (line.sameLine && inlineSuffix) {
+          if (line.text.trim()) mark(target, line.pt * 1.25, margin - 5, inlineSuffix.x - 7);
         } else {
           mark(target, line.pt * 1.25);
+        }
+        if (line.sameLine && inlineSuffix) {
+          inlineSuffix.draw(line.pt);
+          suffixDrawn = true;
         }
         top -= line.pt * leading;
       }
@@ -578,9 +618,10 @@ export async function buildPdf(cv: CV, sample = false, template: TemplateId = "c
     const label = tracking ? name.toUpperCase() : name;
     const font = await fontFor(label, sectionStyle.font);
     const pt = sample ? 14 : sectionStyle.size;
-    const gap = (sample ? 21 : sectionStyle.gap) * spacing;
+    const gap = Math.max(8, (sample ? 21 : sectionStyle.gap) * spacing);
     const tab = decoration === "tab";
-    const padding = (decoration === "band" || decoration === "underline" || tab ? 12 : 9) * spacing;
+    const decorated = decoration === "band" || decoration === "underline" || tab;
+    const padding = decorated ? Math.max(8, 12 * spacing) : 9 * spacing;
     const inset = decoration === "bar" ? 11 : decoration === "band" || tab ? 8 : 0;
     const color = tab ? rgb(1, 1, 1) : accent;
     const charSize = (index: number) => (decoration === "center" && index > 0 ? pt * 0.8 : pt);
@@ -710,7 +751,7 @@ export async function buildPdf(cv: CV, sample = false, template: TemplateId = "c
     if (typeof header.trim === "object") {
       top -= 22;
     } else if (header.trim === "rule" || header.trim === "double" || header.trim === "masthead") {
-      top -= 12;
+      top -= settings.leading ? 6 : 12;
       if (top >= margin) {
         rule(top, 0.8, header.color);
         if (header.trim === "double") rule(top - 3, 0.4, header.color);
@@ -725,12 +766,17 @@ export async function buildPdf(cv: CV, sample = false, template: TemplateId = "c
     const rows = rowsOf(cv, item.id).filter(hasData);
     const first = rows[0];
     if (!first) continue;
-    if (item.pageBreak) nextPage();
+    if (item.pageBreak) {
+      fixedBreak = true;
+      nextPage();
+    }
     const section = kindOf(item.id);
     const primary: Target = { section: item.id, id: first.id, field: fields[section][0] };
     const titleField = section === "Projects" ? "Project name" : "Title";
     const startsWithLink = Boolean(visibleValue(first, "Link") && !visibleValue(first, titleField));
+    const beforeHeading = page;
     await heading(item.title, primary, first, startsWithLink);
+    if (startsWithLink && page !== beforeHeading) fixedBreak = true;
     if (section === "Summary") {
       await fieldParagraph(primary, first);
       continue;
@@ -779,20 +825,34 @@ export async function buildPdf(cv: CV, sample = false, template: TemplateId = "c
           suffix: { target: target("Location"), text: visibleValue(row, "Location") },
         });
         if (value.Company || value.Location) top -= 2 * spacing;
-      } else if (section === "Education") {
-        await fieldParagraph(target("School"), row, {
-          face: title,
-          pt: titleSize,
-          suffix: { target: target("Year or period"), text: value["Year or period"] ?? "" },
-        });
-        await fieldParagraph(target("Degree"), row);
       } else {
-        await fieldParagraph(target(titleField), row, {
-          face: title,
-          pt: titleSize,
-          suffix: { target: target("Year or period"), text: visibleValue(row, "Year or period") },
-        });
-        await fieldParagraph(target("Subtitle"), row);
+        const name = section === "Education" ? "School" : titleField;
+        const detail = section === "Education" ? "Degree" : "Subtitle";
+        const suffix = { target: target("Year or period"), text: value["Year or period"] ?? "" };
+        const compact =
+          settings.leading &&
+          value[name] &&
+          value[detail] &&
+          !formattingOf(row, name) &&
+          !formattingOf(row, detail);
+        if (compact) {
+          const caption = joinFields(
+            [
+              { target: target(name), text: visibleValue(row, name) },
+              { target: target(detail), text: visibleValue(row, detail) },
+            ],
+            " · ",
+          );
+          await paragraph(caption.target, caption.text, {
+            face: title,
+            pt: titleSize,
+            suffix,
+            spans: caption.spans,
+          });
+        } else {
+          await fieldParagraph(target(name), row, { face: title, pt: titleSize, suffix });
+          await fieldParagraph(target(detail), row);
+        }
       }
       const linkedRow = syncLinkLabels(row);
       const { inline, remaining } = descriptionLinks(linkedRow);
@@ -802,10 +862,6 @@ export async function buildPdf(cv: CV, sample = false, template: TemplateId = "c
       await fieldParagraph(target("Description"), linkedRow, { links: inline });
     }
   }
-  const bytes = await doc.save();
-  return {
-    file: new Blob([new Uint8Array(bytes)], { type: "application/pdf" }),
-    pages: doc.getPageCount(),
-    regions,
-  };
+  const lastBottom = regions.at(-1)?.bottom ?? 1;
+  return { doc, pages: doc.getPageCount(), regions, settings, fixedBreak, lastBottom };
 }

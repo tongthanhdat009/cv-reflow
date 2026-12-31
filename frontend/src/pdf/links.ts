@@ -57,7 +57,7 @@ function mergeLinks(row: Row, field: "Website" | "Link", addresses: string[]) {
   const incoming = new Set(addresses);
   const retained = (row.values[field] ?? "").split(/\s+/).filter((token) => {
     const uri = webAddress(token);
-    if (!uri) return Boolean(token);
+    if (!uri) return Boolean(token) && !/^[|·•]$/.test(token);
     return !addresses.some((url) => uri === url || (!/[?#]/.test(uri) && linkKey(uri) === linkKey(url)));
   });
   row.values[field] = [...retained, ...incoming].join(" ");
@@ -67,22 +67,29 @@ function anchor(text: string) {
   return text.normalize("NFKC").replace(/[‐‑]/g, "-").trim().toLowerCase();
 }
 
-function attachLinks(row: Row, line: Line, addresses: string[], caption?: string) {
+function attachLinks(row: Row, line: Line, sources: SourceLink[]) {
+  const captionsByUrl = new Map<string, string | undefined>();
+  for (const source of sources) {
+    if (typeof source !== "string") captionsByUrl.set(source.uri, source.text);
+    else if (!captionsByUrl.has(source)) captionsByUrl.set(source, undefined);
+  }
+  const addresses = [...captionsByUrl.keys()];
   mergeLinks(row, "Link", addresses);
-  const parts = line.text.split(/\s+\|\s+/);
+  const parts = line.text.split(/\s+[|·]\s+/);
   const captions = parts.slice(-addresses.length);
-  if (captions.length !== addresses.length) return;
-  if (parts.length === captions.length) {
+  if (parts.length === addresses.length) {
     const first = captions[0] ?? "";
     const separator = first.indexOf(": ");
     if (separator >= 0) captions[0] = first.slice(separator + 2).trim();
-    else if (caption) captions[0] = caption;
-    else return;
+    else if (addresses.length === 1 && !webAddress(first)) captions[0] = "";
   }
   for (const [index, uri] of addresses.entries()) {
-    const text = captions[index];
+    const fallback = captions.length === addresses.length ? captions[index] : undefined;
+    const caption = captionsByUrl.get(uri)?.replace(/^[|·]\s+/, "");
+    const text = caption && row.values.Description?.includes(caption) ? caption : fallback;
     if (!text || !row.values.Description?.includes(text)) continue;
     row.linkLabels ??= [];
+    if (row.linkLabels.some((label) => label.uri === uri)) continue;
     row.linkLabels.push({ text, uri });
   }
 }
@@ -166,8 +173,10 @@ export function descriptionLinks(row: Row) {
     }
     const address = webAddress(uri);
     if (!address) continue;
-    const start = content.indexOf(text);
-    if (start < 0 || start !== content.lastIndexOf(text)) continue;
+    const start = content.lastIndexOf(text);
+    if (start < 0) continue;
+    const first = content.indexOf(text);
+    if (first !== start && content.slice(first, start) !== `${text}: `) continue;
     const end = start + text.length;
     if (inline.some((part) => start < part.end && end > part.start)) continue;
     inline.push({ start, end, uri: address });
@@ -178,33 +187,60 @@ export function descriptionLinks(row: Row) {
   return { inline, remaining };
 }
 
+function descriptionKey(text: string) {
+  return anchor(text).replace(/^[•●▪◦*-]\s*/, "").replace(/[\s|·]+/g, " ");
+}
+
 export function restoreLinks(cv: CV, pages: Line[][], links: SourceLinks) {
   if (!links.size) return;
-  const headings = new Set(layoutOf(cv).map((section) => anchor(section.title)));
+  const headings = new Map(layoutOf(cv).map(({ title, id }) => [anchor(title), id]));
+  const descriptions = new Map<string, Row | undefined>();
+  for (const row of [...cv.Experience, ...cv.Projects]) {
+    for (const text of row.values.Description?.split(/\r?\n/) ?? []) {
+      const key = descriptionKey(text);
+      if (key) descriptions.set(key, descriptions.has(key) ? undefined : row);
+    }
+  }
+  const projects = cv.Projects.map((row) => ({ row, name: anchor(row.values["Project name"] ?? "") }))
+    .filter(({ name }) => name)
+    .sort((a, b) => b.name.length - a.name.length);
   const contact = cv.Contact[0];
+  let inContact = true;
   for (const lines of pages) {
     let owner: Row | undefined;
     for (const [index, line] of lines.entries()) {
       const label = anchor(line.text);
-      if (headings.has(label)) owner = undefined;
+      const heading = line.heading ?? headings.get(label.replace(/\s*:$/, ""));
+      if (heading) {
+        inContact = heading === "Contact";
+        owner = undefined;
+        continue;
+      }
       const job = cv.Experience.find(
         ({ source }) => source?.page === line.page && source.lineIndex === index,
       );
-      const named = cv.Projects.find(({ values }) => {
-        const name = anchor(values["Project name"] ?? "");
-        return name && (label === name || label.startsWith(`${name} `) || label.includes(` / ${name}`));
-      });
-      owner = job ?? named ?? owner;
+      const titles = [label, ...label.split(" / ").slice(1)];
+      const named = projects.find(({ name }) =>
+        titles.some((part) => part === name || part.startsWith(`${name} `)),
+      );
       const sources = links.get(line);
-      if (!sources) continue;
-      const addresses = sources.map((source) => (typeof source === "string" ? source : source.uri));
-      const single = sources.length === 1 ? sources[0] : undefined;
-      if (owner)
-        attachLinks(owner, line, addresses, typeof single === "object" ? single.text : undefined);
-      else if (contact && line.page === 1) {
-        const profiles = addresses.filter((url) => label.includes(anchor(linkKey(url))));
-        if (profiles.length) mergeLinks(contact, "Website", profiles);
+      if (sources && inContact && contact && line.page === 1 && !job && !named) {
+        const profileLabels = label
+          .split(/\s*[|·]\s*/)
+          .every((part) => /^(github|linkedin|portfolio|website)$/.test(part));
+        const profiles = sources
+          .map((source) => (typeof source === "string" ? source : source.uri))
+          .filter((url) => profileLabels || label.includes(anchor(linkKey(url))));
+        if (profiles.length) {
+          if (profileLabels && anchor(contact.values.Website ?? "") === label)
+            contact.values.Website = "";
+          mergeLinks(contact, "Website", profiles);
+          continue;
+        }
       }
+      owner = job ?? descriptions.get(descriptionKey(line.text)) ?? named?.row ?? owner;
+      if (owner) inContact = false;
+      if (sources && owner) attachLinks(owner, line, sources);
     }
   }
 }
