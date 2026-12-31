@@ -94,7 +94,7 @@ function modelResponse(sample: (typeof samples)[number]) {
 }
 
 async function extractText(input: Buffer) {
-  return execFileSync("pdftotext", ["-raw", "-enc", "UTF-8", "-", "-"], { input, encoding: "utf8" });
+  return execFileSync("pdftotext", ["-layout", "-enc", "UTF-8", "-", "-"], { input, encoding: "utf8" });
 }
 
 test("a silent omission of populated sections gets one more read before saving", async () => {

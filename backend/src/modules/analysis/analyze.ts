@@ -21,7 +21,7 @@ const extractArgs = [
   "--no-new-privs /usr/bin/bwrap --unshare-all --die-with-parent",
   "--ro-bind /usr /usr --symlink usr/lib /lib --symlink usr/lib64 /lib64 --dev /dev --tmpfs /tmp",
   "-- /usr/bin/prlimit --as=536870912 --cpu=10 -- /usr/bin/timeout -k 2 15",
-  "/usr/bin/pdftotext -raw -enc UTF-8 - -",
+  "/usr/bin/pdftotext -layout -enc UTF-8 - -",
 ].flatMap((group) => group.split(" "));
 
 const extractText = `cd / && exec runuser -u cvreflow -- /usr/bin/setpriv ${extractArgs.join(" ")}`;

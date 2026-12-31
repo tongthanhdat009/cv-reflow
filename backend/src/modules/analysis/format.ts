@@ -109,7 +109,32 @@ function hasData(item: Row & { current?: boolean }) {
   return item.current || Object.values(item.values).some(Boolean);
 }
 
-function buildLayout(sections: z.infer<typeof section>[], cv: Record<Standard, Row[]>) {
+function repeatsHeader(
+  title: string,
+  entries: z.infer<typeof section>["entries"],
+  cv: Record<Standard | "Contact", Row[]>,
+) {
+  const key = headingKey(title).replace(/ \(\d+\)$/, "");
+  if (headingKinds.get(key) === "Summary") {
+    const content = entries.flatMap((entry) => Object.values(entry)).filter(Boolean).join(" ");
+    const summary = cv.Summary[0]?.values.Summary;
+    return Boolean(summary && paragraphKey(content) === paragraphKey(summary));
+  }
+  if (key !== "contact") return false;
+  const contact = cv.Contact[0]?.values ?? {};
+  const parts = (value: string) => value.normalize("NFC").split(/[\r\n|]+/).map((part) => part.trim());
+  const fields = new Set(Object.values(contact).flatMap(parts).filter(Boolean));
+  if (!fields.size) return false;
+  return entries.every(({ title, ...rest }) => {
+    const values = Object.values(rest).filter(Boolean);
+    const label = Object.keys(contact).find((name) => headingKey(title) === headingKey(name));
+    const repeatsLabel = label && values.includes(contact[label] ?? "");
+    if (title && !repeatsLabel) values.push(title);
+    return values.flatMap(parts).every((part) => fields.has(part));
+  });
+}
+
+function buildLayout(sections: z.infer<typeof section>[], cv: Record<Standard | "Contact", Row[]>) {
   const layout: LayoutItem[] = [];
   const remaining = new Set(standardKinds);
   const titles = new Set(["contact"]);
@@ -145,10 +170,10 @@ function buildLayout(sections: z.infer<typeof section>[], cv: Record<Standard, R
   }
   for (const { kind, title, entries } of sections) {
     if (kind !== "Custom") {
-      const repeatsBody = kind === "Summary" && cv.Summary[0]?.values.Summary?.startsWith(title);
-      addStandard(kind, repeatsBody ? kind : title);
+      addStandard(kind, title);
       continue;
     }
+    if (repeatsHeader(title, entries, cv)) continue;
     const rows = entries
       .map(({ title, subtitle, period, link, description }) =>
         row({
@@ -205,8 +230,14 @@ function jobHeading(
   beforeStart: string,
   employer: string,
   locations: string[],
+  description: string,
 ) {
-  const location = job.location || locations.find((value) => employer.endsWith(` ${value}`)) || "";
+  const location =
+    locations.find(
+      (value) =>
+        employer.endsWith(` ${value}`) &&
+        (!job.location || value === job.location || value.endsWith(` ${job.location}`)),
+    ) || job.location;
   const separateEmployer = location && employer.endsWith(location);
   const printedCompany = separateEmployer
     ? employer
@@ -216,9 +247,18 @@ function jobHeading(
         .trim()
     : "";
   const adjacent = job.employerLine === job.dateLine + 1;
-  const company = (job.employerLine && job.location && printedCompany) || job.company;
-  const fallback = { role: job.role, company, location: job.location };
+  const merged = (job.employerLine || job.dateLine) && fieldKey(job.company) === fieldKey(employer);
+  const separate = printedCompany && (merged || (job.employerLine && job.location));
+  const company = separate ? printedCompany : job.company;
+  const fallback = { role: job.role, company, location: separate ? location : job.location };
   if (!beforeStart) return fallback;
+  const roleKey = descriptionKey(job.role);
+  const repeatsBullet = description.split("\n").some(
+    (line) => (bullet.test(line) || bullet.test(job.role)) && descriptionKey(line) === roleKey,
+  );
+  if (roleKey && beforeStart !== company && repeatsBullet) {
+    return { ...fallback, role: beforeStart };
+  }
   const prefix = beforeStart.slice(0, -job.role.length).trimEnd();
   if (prefix && beforeStart.endsWith(` ${job.role}`) && printedCompany.endsWith(` ${prefix}`)) {
     if (adjacent || job.company === prefix)
@@ -288,7 +328,13 @@ function headingKey(value: string) {
 }
 
 function paragraphKey(value: string) {
-  return value.normalize("NFC").replace(/\s+/g, " ").replace(/\.$/, "");
+  return value.normalize("NFC").replace(/[‐‑]/g, "-").replace(/\s+/g, " ").replace(/\.$/, "");
+}
+
+const bullet = /^[ \t]*[•▪◦-][ \t]+/;
+
+function descriptionKey(value: string) {
+  return value.trim().normalize("NFC").replace(bullet, "").replace(/\s+[•▪◦]\s+|\s+/g, " ");
 }
 
 function fieldKey(value: string) {
@@ -322,8 +368,15 @@ function recoverSummary(
   lines: { page: number; text: string }[],
   unresolved: Set<number>,
 ) {
-  const { sections } = data;
+  const { sections, contact } = data;
   const headings = new Map(headingKinds);
+  const summary = sections.find(({ kind }) => kind === "Summary");
+  if (
+    summary &&
+    (headingKey(summary.title) === headingKey(contact.roleTitle) || data.summary.startsWith(summary.title))
+  ) {
+    summary.title = "Summary";
+  }
   for (const { title, kind, entries } of sections) {
     if (kind !== "Custom" || entries.some((entry) => Object.values(entry).some(Boolean))) {
       headings.set(headingKey(title), kind);
@@ -331,7 +384,27 @@ function recoverSummary(
   }
   const start = lines.findIndex(({ text }) => headings.get(headingKey(text)) === "Summary");
   const heading = lines[start];
-  if (!heading) return;
+  if (!heading) {
+    if (!data.summary) return;
+    const end = lines.findIndex(({ text }) => headings.has(headingKey(text)));
+    if (end < 1) return;
+    const expected = paragraphKey(data.summary);
+    let first = end;
+    let length = 0;
+    while (first > 0 && length < expected.length) {
+      const line = lines[--first];
+      if (line?.page !== 1) return;
+      length += first === end - 1 ? paragraphKey(line.text).length : line.text.length + 1;
+    }
+    const opening = lines.slice(first, end).map((line) => line.text).join(" ");
+    if (!opening || paragraphKey(opening) !== expected) return;
+    for (let id = first + 1; id <= end; id++) unresolved.delete(id);
+    if (summary) {
+      sections.splice(sections.indexOf(summary), 1);
+      sections.unshift({ ...summary, title: "Summary" });
+    }
+    return;
+  }
   const stop = lines.findIndex(
     (line, index) => index > start && headings.has(headingKey(line.text)),
   );
@@ -341,7 +414,6 @@ function recoverSummary(
   const content = body.map((line) => line.text).join(" ");
   if (content.includes("\0")) throw new Error("Invalid source text");
   const ids = body.map((_, index) => start + index + 2);
-  const { contact } = data;
   const roleInside = contact.roleLines.filter((id) => id > start + 1 && id <= end);
   const misplacedRole = roleInside.length > 0 && roleInside.length === contact.roleLines.length;
   if (data.summary && paragraphKey(data.summary) !== paragraphKey(content)) {
@@ -418,7 +490,11 @@ export function parseAnalysis(output: string, pages: string[][]) {
       unresolved.delete(id);
       previous = id;
     }
-    const extra = item.description.split(/\r?\n/).filter((line) => line && !cited.includes(line.trim()));
+    const keys = cited.map(descriptionKey);
+    const provided = item.description.split(/\r?\n/).filter(Boolean);
+    if (provided.map(descriptionKey).join(" ") === keys.join(" ")) return cited.join("\n");
+    const placed = new Set(keys);
+    const extra = provided.filter((line) => !placed.has(descriptionKey(line)));
     return [...extra, ...cited].join("\n");
   }
   accountFor(contact.roleLines, Boolean(contact.roleTitle));
@@ -426,7 +502,9 @@ export function parseAnalysis(output: string, pages: string[][]) {
   for (const job of data.experience) {
     if (repeatsPeriod(job.location, job.start, job.end)) job.location = "";
   }
-  const locations = data.experience.map(({ location }) => location).filter(Boolean);
+  const locations = [contact.location, ...data.experience.map(({ location }) => location)]
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
   const cv = {
     Contact: [
       row({
@@ -449,11 +527,13 @@ export function parseAnalysis(output: string, pages: string[][]) {
             ? printed.text.slice(0, printed.text.indexOf(job.start)).trim()
             : "";
         const employer = job.employerLine ? source(job.employerLine) : lines[job.dateLine];
+        const description = descriptionOf(job);
         const { role, company, location } = jobHeading(
           job,
           beforeStart,
           employer?.text ?? "",
           locations,
+          description,
         );
         const result = row({
           "Job title": roleFromInlineEmployer(role || beforeStart, company) || role,
@@ -461,7 +541,7 @@ export function parseAnalysis(output: string, pages: string[][]) {
           Location: location,
           "Start date": job.start,
           "End date": current ? "" : job.end,
-          Description: descriptionOf(job),
+          Description: description,
         });
         const match = job.end || job.start;
         const date =
@@ -502,6 +582,7 @@ export function parseAnalysis(output: string, pages: string[][]) {
       .filter(hasData),
   };
   const layout = buildLayout(data.sections, cv);
+  if (!layout.some((item) => !item.hidden)) throw new AnalysisError(422, "not_cv");
   const headings = new Set(
     layout.filter((section) => !section.hidden).map(({ title }) => headingKey(title)),
   );

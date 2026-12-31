@@ -2,9 +2,8 @@
 set -eu
 [ "$#" -eq 0 ] || exit 64
 cd /
-exec /usr/bin/timeout -k 3 150 /usr/local/bin/codex-cv exec \
-  --json --ephemeral --sandbox read-only --web-search disabled \
+exec /usr/bin/timeout -k 3 180 /usr/local/bin/codex-cv exec \
+  --skip-git-repo-check --json --ephemeral --sandbox read-only \
   --output-schema /workspace/cv-reflow/cv-analysis-v10.json \
-  -c 'model_instructions_file="/workspace/cv-reflow/cv-analysis-v10.md"' \
-  --no-subagents --no-read-memories --disable shell_tool --disable apps --disable hooks --disable multi_agent \
-  --color never -c 'history.persistence="none"' -c 'log_dir="/tmp"' -c 'sqlite_home="/tmp"' -
+  --no-subagents --disable shell_tool --disable apps --disable hooks \
+  --color never -
