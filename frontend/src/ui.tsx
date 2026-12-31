@@ -241,7 +241,7 @@ const answers: [string, string, string][] = [
   [
     "file-privacy",
     "What happens to my file?",
-    "Our server extracts the text of your PDF, including contact details. Codex sends that text through Egg Proxy to GPT-6.3 Astra for analysis. We save the extracted CV sections on the server. Your browser keeps one draft with the original PDF and your edits. Clear draft removes only that browser copy.",
+    "Our server extracts the text of your PDF, including contact details. Codex sends that text to GPT-6.3 Astra for analysis. We save the extracted CV sections on the server. Your browser keeps one draft with the original PDF and your edits. Clear draft removes only that browser copy.",
   ],
   [
     "pdf-layout",

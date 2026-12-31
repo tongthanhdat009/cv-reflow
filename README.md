@@ -26,7 +26,7 @@ To switch sections on mobile, open **Fields** and tap the current section name. 
 
 ## What happens to an upload
 
-The API receives the PDF. Poppler extracts the text, including contact details, and Codex sends the numbered lines through Egg Proxy to GPT-6.3 Astra for analysis. PostgreSQL stores the parsed CV, items for review, page count, and file size.
+The API receives the PDF. Poppler extracts the text, including contact details, and Codex sends the numbered lines to GPT-6.3 Astra for analysis. PostgreSQL stores the parsed CV, items for review, page count, and file size.
 
 Your browser keeps one [IndexedDB draft](frontend/src/cv/storage.ts) with the original PDF and your edits. **Clear draft** deletes the browser copy. The server keeps the initial analysis.
 

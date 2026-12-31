@@ -244,7 +244,7 @@ export function TemplateGallery({
                   Try sample CV <ArrowRight />
                 </Button>
                 <p className="text-sm text-[#484963]">
-                  Codex analyzes your CV text with GPT-6.3 Astra via Egg Proxy.
+                  Codex analyzes your CV text with GPT-6.3 Astra.
                 </p>
               </div>
             </div>
