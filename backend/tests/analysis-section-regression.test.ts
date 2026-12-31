@@ -171,6 +171,10 @@ test("punctuation added between cited bullets does not duplicate project descrip
     description: "React, Node.js. Tested 1.2 million rows.",
     descriptionLines: [3, 4],
   };
-  const { cv } = parseAnalysis(JSON.stringify({ ...model, projects: [project] }), [lines]);
-  assert.equal(cv.Projects[0]?.values.Description, lines.slice(2).join("\n"));
+  for (const labels of ["", " GitHub | Presentation"]) {
+    const source = [...lines];
+    source[2] += labels;
+    const { cv } = parseAnalysis(JSON.stringify({ ...model, projects: [project] }), [source]);
+    assert.equal(cv.Projects[0]?.values.Description, source.slice(2).join("\n"));
+  }
 });

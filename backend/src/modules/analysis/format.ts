@@ -343,6 +343,17 @@ function descriptionKey(value: string) {
   return value.trim().normalize("NFC").replace(bullet, "").replace(/\s+[•▪◦]\s+|\s+/g, " ");
 }
 
+function repeatsCitations(provided: string[], cited: string[]) {
+  const paragraph = (parts: string[]) => parts.join(" ").replace(/\.(?= |$)/g, "");
+  const text = paragraph(provided);
+  if (text === paragraph(cited)) return true;
+  if (cited.length < 2) return false;
+  const body = ` ${paragraph(cited.slice(1))}`;
+  if (!text.endsWith(body)) return false;
+  const prefix = text.slice(0, -body.length);
+  return prefix.length > 0 && paragraph(cited.slice(0, 1)).startsWith(`${prefix} `);
+}
+
 function fieldKey(value: string) {
   return value
     .normalize("NFC")
@@ -498,8 +509,7 @@ export function parseAnalysis(output: string, pages: string[][]) {
     }
     const keys = cited.map(descriptionKey);
     const provided = item.description.split(/\r?\n/).filter(Boolean);
-    const paragraph = (parts: string[]) => parts.join(" ").replace(/\.(?= |$)/g, "");
-    if (paragraph(provided.map(descriptionKey)) === paragraph(keys)) return cited.join("\n");
+    if (repeatsCitations(provided.map(descriptionKey), keys)) return cited.join("\n");
     const placed = new Set(keys);
     const extra = provided.filter((line) => !placed.has(descriptionKey(line)));
     return [...extra, ...cited].join("\n");
