@@ -132,7 +132,6 @@ export function createAnalyzer(extract: Transport<Buffer>, infer: Transport<stri
         if (!hasSilentOmission(result, pages)) return result;
       } catch (error) {
         if (error instanceof AnalysisError) throw error;
-        throw new AnalysisError(502, "invalid_analysis");
       }
     }
     throw new AnalysisError(502, "invalid_analysis");

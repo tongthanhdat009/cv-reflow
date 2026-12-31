@@ -139,6 +139,27 @@ test("a silent omission of populated sections gets one more read before saving",
   assert.equal(calls, 1);
 });
 
+test("malformed model output gets one retry while a non-CV classification is final", async () => {
+  const sample = samples[0];
+  assert.ok(sample);
+  const pdf = await readFile(new URL(`../fixtures/${sample.file}`, import.meta.url));
+  const complete = modelResponse(sample);
+  const signal = new AbortController().signal;
+  let calls = 0;
+  const recover = createAnalyzer(extractText, async () => (++calls === 1 ? "" : complete));
+  const result = await recover(pdf, signal, () => {});
+  assert.equal(result.cv.Education[0]?.values.School, sample.school);
+  assert.equal(calls, 2);
+
+  calls = 0;
+  const reject = createAnalyzer(extractText, async () => {
+    calls++;
+    return JSON.stringify({ ...JSON.parse(complete), documentType: "job_description" });
+  });
+  await assert.rejects(reject(pdf, signal, () => {}), { message: "job_description" });
+  assert.equal(calls, 1);
+});
+
 const databaseUrl = process.env.TEST_DATABASE_URL;
 
 test("upload and persist PDF CVs", { skip: databaseUrl ? false : "Set TEST_DATABASE_URL" }, async (t) => {
