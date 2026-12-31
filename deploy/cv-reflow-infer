@@ -2,7 +2,7 @@
 set -eu
 [ "$#" -eq 0 ] || exit 64
 cd /
-exec /usr/bin/timeout -k 3 180 /usr/local/bin/codex-cv exec \
+exec /usr/bin/timeout -k 3 360 /usr/local/bin/codex-cv exec \
   --skip-git-repo-check --json --ephemeral --sandbox read-only \
   --output-schema /workspace/cv-reflow/cv-analysis-v10.json \
   --no-subagents --disable shell_tool --disable apps --disable hooks \

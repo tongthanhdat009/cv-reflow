@@ -40,7 +40,7 @@ export function createAnalysisRouter({ checkDatabase, analyzePdf, saveAnalysis }
 
     const client = new AbortController();
     res.once("close", () => client.abort());
-    const signal = AbortSignal.any([client.signal, AbortSignal.timeout(195_000)]);
+    const signal = AbortSignal.any([client.signal, AbortSignal.timeout(375_000)]);
     const stream = req.get("Accept") === "application/x-ndjson";
     const report = (stage: AnalysisStage) => {
       if (!stream || signal.aborted || res.destroyed) return;

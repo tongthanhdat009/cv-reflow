@@ -88,7 +88,7 @@ export async function requestAnalysis(
   report?: Report,
   links?: SourceLinks,
 ) {
-  const timeout = AbortSignal.timeout(210_000);
+  const timeout = AbortSignal.timeout(390_000);
   const requestSignal = AbortSignal.any([signal, timeout]);
   let response: Response;
   let result: unknown;
